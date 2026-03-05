@@ -14,16 +14,554 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      diagnoses: {
+        Row: {
+          created_at: string | null
+          diagnosed_by: string
+          diagnosis_ar: string
+          diagnosis_en: string | null
+          doctor_id: string | null
+          icd_code: string | null
+          id: string
+          medications: string | null
+          organization_id: string
+          patient_id: string
+          severity: string | null
+          treatment_plan: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          diagnosed_by: string
+          diagnosis_ar: string
+          diagnosis_en?: string | null
+          doctor_id?: string | null
+          icd_code?: string | null
+          id?: string
+          medications?: string | null
+          organization_id: string
+          patient_id: string
+          severity?: string | null
+          treatment_plan?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          diagnosed_by?: string
+          diagnosis_ar?: string
+          diagnosis_en?: string | null
+          doctor_id?: string | null
+          icd_code?: string | null
+          id?: string
+          medications?: string | null
+          organization_id?: string
+          patient_id?: string
+          severity?: string | null
+          treatment_plan?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "diagnoses_doctor_id_fkey"
+            columns: ["doctor_id"]
+            isOneToOne: false
+            referencedRelation: "doctors"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "diagnoses_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "diagnoses_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      doctors: {
+        Row: {
+          created_at: string | null
+          id: string
+          is_active: boolean | null
+          name_ar: string
+          name_en: string
+          organization_id: string
+          specialty_ar: string
+          specialty_en: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          name_ar: string
+          name_en: string
+          organization_id: string
+          specialty_ar: string
+          specialty_en: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          name_ar?: string
+          name_en?: string
+          organization_id?: string
+          specialty_ar?: string
+          specialty_en?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "doctors_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lab_requests: {
+        Row: {
+          created_at: string | null
+          id: string
+          notes: string | null
+          organization_id: string
+          patient_id: string
+          requested_by: string
+          results: string | null
+          status: Database["public"]["Enums"]["request_status"] | null
+          test_name_ar: string
+          test_name_en: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          notes?: string | null
+          organization_id: string
+          patient_id: string
+          requested_by: string
+          results?: string | null
+          status?: Database["public"]["Enums"]["request_status"] | null
+          test_name_ar: string
+          test_name_en?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          notes?: string | null
+          organization_id?: string
+          patient_id?: string
+          requested_by?: string
+          results?: string | null
+          status?: Database["public"]["Enums"]["request_status"] | null
+          test_name_ar?: string
+          test_name_en?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lab_requests_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lab_requests_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notifications: {
+        Row: {
+          created_at: string | null
+          id: string
+          is_read: boolean | null
+          message_ar: string
+          message_en: string | null
+          patient_id: string | null
+          recipient_organization_id: string | null
+          recipient_user_id: string | null
+          sender_organization_id: string | null
+          title_ar: string
+          title_en: string | null
+          type: Database["public"]["Enums"]["notification_type"]
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          is_read?: boolean | null
+          message_ar: string
+          message_en?: string | null
+          patient_id?: string | null
+          recipient_organization_id?: string | null
+          recipient_user_id?: string | null
+          sender_organization_id?: string | null
+          title_ar: string
+          title_en?: string | null
+          type: Database["public"]["Enums"]["notification_type"]
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          is_read?: boolean | null
+          message_ar?: string
+          message_en?: string | null
+          patient_id?: string | null
+          recipient_organization_id?: string | null
+          recipient_user_id?: string | null
+          sender_organization_id?: string | null
+          title_ar?: string
+          title_en?: string | null
+          type?: Database["public"]["Enums"]["notification_type"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notifications_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_recipient_organization_id_fkey"
+            columns: ["recipient_organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_sender_organization_id_fkey"
+            columns: ["sender_organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      organizations: {
+        Row: {
+          created_at: string | null
+          id: string
+          is_active: boolean | null
+          location_ar: string | null
+          location_en: string | null
+          name_ar: string
+          name_en: string
+          phone: string | null
+          type: Database["public"]["Enums"]["organization_type"]
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          location_ar?: string | null
+          location_en?: string | null
+          name_ar: string
+          name_en: string
+          phone?: string | null
+          type: Database["public"]["Enums"]["organization_type"]
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          location_ar?: string | null
+          location_en?: string | null
+          name_ar?: string
+          name_en?: string
+          phone?: string | null
+          type?: Database["public"]["Enums"]["organization_type"]
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      patients: {
+        Row: {
+          age: number
+          allergies: string | null
+          blood_type: string | null
+          chronic_diseases: string | null
+          created_at: string | null
+          full_name: string
+          gender: Database["public"]["Enums"]["gender"]
+          id: string
+          nationality: string
+          nusk_number: string
+          organization_id: string
+          passport_number: string
+          phone: string | null
+          registered_by: string
+          updated_at: string | null
+        }
+        Insert: {
+          age: number
+          allergies?: string | null
+          blood_type?: string | null
+          chronic_diseases?: string | null
+          created_at?: string | null
+          full_name: string
+          gender: Database["public"]["Enums"]["gender"]
+          id?: string
+          nationality: string
+          nusk_number: string
+          organization_id: string
+          passport_number: string
+          phone?: string | null
+          registered_by: string
+          updated_at?: string | null
+        }
+        Update: {
+          age?: number
+          allergies?: string | null
+          blood_type?: string | null
+          chronic_diseases?: string | null
+          created_at?: string | null
+          full_name?: string
+          gender?: Database["public"]["Enums"]["gender"]
+          id?: string
+          nationality?: string
+          nusk_number?: string
+          organization_id?: string
+          passport_number?: string
+          phone?: string | null
+          registered_by?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "patients_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          created_at: string | null
+          full_name: string
+          id: string
+          organization_id: string | null
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          full_name: string
+          id?: string
+          organization_id?: string | null
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          full_name?: string
+          id?: string
+          organization_id?: string | null
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profiles_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      radiology_requests: {
+        Row: {
+          body_part_ar: string | null
+          body_part_en: string | null
+          created_at: string | null
+          id: string
+          notes: string | null
+          organization_id: string
+          patient_id: string
+          requested_by: string
+          results: string | null
+          scan_type_ar: string
+          scan_type_en: string | null
+          status: Database["public"]["Enums"]["request_status"] | null
+          updated_at: string | null
+        }
+        Insert: {
+          body_part_ar?: string | null
+          body_part_en?: string | null
+          created_at?: string | null
+          id?: string
+          notes?: string | null
+          organization_id: string
+          patient_id: string
+          requested_by: string
+          results?: string | null
+          scan_type_ar: string
+          scan_type_en?: string | null
+          status?: Database["public"]["Enums"]["request_status"] | null
+          updated_at?: string | null
+        }
+        Update: {
+          body_part_ar?: string | null
+          body_part_en?: string | null
+          created_at?: string | null
+          id?: string
+          notes?: string | null
+          organization_id?: string
+          patient_id?: string
+          requested_by?: string
+          results?: string | null
+          scan_type_ar?: string
+          scan_type_en?: string | null
+          status?: Database["public"]["Enums"]["request_status"] | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "radiology_requests_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "radiology_requests_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_roles: {
+        Row: {
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
+      vital_signs: {
+        Row: {
+          blood_pressure_diastolic: number | null
+          blood_pressure_systolic: number | null
+          created_at: string | null
+          heart_rate: number | null
+          height: number | null
+          id: string
+          notes: string | null
+          organization_id: string
+          oxygen_saturation: number | null
+          patient_id: string
+          recorded_by: string
+          respiratory_rate: number | null
+          temperature: number | null
+          weight: number | null
+        }
+        Insert: {
+          blood_pressure_diastolic?: number | null
+          blood_pressure_systolic?: number | null
+          created_at?: string | null
+          heart_rate?: number | null
+          height?: number | null
+          id?: string
+          notes?: string | null
+          organization_id: string
+          oxygen_saturation?: number | null
+          patient_id: string
+          recorded_by: string
+          respiratory_rate?: number | null
+          temperature?: number | null
+          weight?: number | null
+        }
+        Update: {
+          blood_pressure_diastolic?: number | null
+          blood_pressure_systolic?: number | null
+          created_at?: string | null
+          heart_rate?: number | null
+          height?: number | null
+          id?: string
+          notes?: string | null
+          organization_id?: string
+          oxygen_saturation?: number | null
+          patient_id?: string
+          recorded_by?: string
+          respiratory_rate?: number | null
+          temperature?: number | null
+          weight?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vital_signs_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vital_signs_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      get_user_organization: { Args: { _user_id: string }; Returns: string }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "staff"
+      gender: "male" | "female"
+      notification_type:
+        | "patient_transfer"
+        | "lab_result"
+        | "radiology_result"
+        | "general"
+      organization_type:
+        | "hospital"
+        | "clinic"
+        | "pharmacy"
+        | "laboratory"
+        | "health_center"
+        | "medical_complex"
+      request_status: "pending" | "in_progress" | "completed" | "cancelled"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +688,24 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "staff"],
+      gender: ["male", "female"],
+      notification_type: [
+        "patient_transfer",
+        "lab_result",
+        "radiology_result",
+        "general",
+      ],
+      organization_type: [
+        "hospital",
+        "clinic",
+        "pharmacy",
+        "laboratory",
+        "health_center",
+        "medical_complex",
+      ],
+      request_status: ["pending", "in_progress", "completed", "cancelled"],
+    },
   },
 } as const
