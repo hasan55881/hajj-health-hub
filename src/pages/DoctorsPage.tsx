@@ -1,0 +1,130 @@
+import React, { useEffect, useState } from 'react';
+import { useLanguage } from '@/contexts/LanguageContext';
+import { useAuth } from '@/contexts/AuthContext';
+import { supabase } from '@/integrations/supabase/client';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Card, CardContent } from '@/components/ui/card';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Plus, Stethoscope } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
+
+const DoctorsPage = () => {
+  const { t, lang } = useLanguage();
+  const { userRole, organizationId } = useAuth();
+  const { toast } = useToast();
+  const [doctors, setDoctors] = useState<any[]>([]);
+  const [orgs, setOrgs] = useState<any[]>([]);
+  const [open, setOpen] = useState(false);
+  const [form, setForm] = useState({ name_ar: '', name_en: '', specialty_ar: '', specialty_en: '', organization_id: '' });
+
+  useEffect(() => {
+    fetchDoctors();
+    if (userRole === 'admin') fetchOrgs();
+  }, [userRole]);
+
+  const fetchDoctors = async () => {
+    let query = supabase.from('doctors').select('*, organizations(name_ar, name_en)').order('created_at', { ascending: false });
+    if (userRole !== 'admin' && organizationId) {
+      query = query.eq('organization_id', organizationId);
+    }
+    const { data } = await query;
+    setDoctors(data || []);
+  };
+
+  const fetchOrgs = async () => {
+    const { data } = await supabase.from('organizations').select('*');
+    setOrgs(data || []);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const orgId = userRole === 'admin' ? form.organization_id : organizationId;
+    if (!orgId) return;
+    const { error } = await supabase.from('doctors').insert({
+      name_ar: form.name_ar,
+      name_en: form.name_en,
+      specialty_ar: form.specialty_ar,
+      specialty_en: form.specialty_en,
+      organization_id: orgId,
+    });
+    if (error) {
+      toast({ title: 'Error', description: error.message, variant: 'destructive' });
+    } else {
+      toast({ title: lang === 'ar' ? 'تم الإضافة' : 'Added' });
+      setOpen(false);
+      setForm({ name_ar: '', name_en: '', specialty_ar: '', specialty_en: '', organization_id: '' });
+      fetchDoctors();
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold">{t('doctors')}</h1>
+          <p className="text-muted-foreground">{t('total')}: {doctors.length}</p>
+        </div>
+        <Dialog open={open} onOpenChange={setOpen}>
+          <DialogTrigger asChild>
+            <Button><Plus className="w-4 h-4 me-2" />{t('add')}</Button>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader><DialogTitle>{t('add')} {t('doctors')}</DialogTitle></DialogHeader>
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2"><Label>{t('fullName')} (AR)</Label><Input value={form.name_ar} onChange={e => setForm({...form, name_ar: e.target.value})} required /></div>
+                <div className="space-y-2"><Label>{t('fullName')} (EN)</Label><Input value={form.name_en} onChange={e => setForm({...form, name_en: e.target.value})} required dir="ltr" /></div>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2"><Label>التخصص (AR)</Label><Input value={form.specialty_ar} onChange={e => setForm({...form, specialty_ar: e.target.value})} required /></div>
+                <div className="space-y-2"><Label>Specialty (EN)</Label><Input value={form.specialty_en} onChange={e => setForm({...form, specialty_en: e.target.value})} required dir="ltr" /></div>
+              </div>
+              {userRole === 'admin' && (
+                <div className="space-y-2">
+                  <Label>{t('assignOrg')}</Label>
+                  <Select value={form.organization_id} onValueChange={v => setForm({...form, organization_id: v})}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {orgs.map(org => <SelectItem key={org.id} value={org.id}>{lang === 'ar' ? org.name_ar : org.name_en}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+              <div className="flex gap-2 justify-end">
+                <Button type="button" variant="outline" onClick={() => setOpen(false)}>{t('cancel')}</Button>
+                <Button type="submit">{t('save')}</Button>
+              </div>
+            </form>
+          </DialogContent>
+        </Dialog>
+      </div>
+
+      <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {doctors.map(doc => (
+          <Card key={doc.id} className="hover:shadow-md transition-shadow">
+            <CardContent className="pt-6">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
+                  <Stethoscope className="w-5 h-5 text-primary" />
+                </div>
+                <div>
+                  <p className="font-semibold">{lang === 'ar' ? doc.name_ar : doc.name_en}</p>
+                  <p className="text-sm text-muted-foreground">{lang === 'ar' ? doc.specialty_ar : doc.specialty_en}</p>
+                  {doc.organizations && (
+                    <p className="text-xs text-muted-foreground">{lang === 'ar' ? doc.organizations.name_ar : doc.organizations.name_en}</p>
+                  )}
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+        {doctors.length === 0 && <div className="col-span-full text-center py-12 text-muted-foreground">{t('noData')}</div>}
+      </div>
+    </div>
+  );
+};
+
+export default DoctorsPage;
