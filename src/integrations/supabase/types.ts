@@ -29,6 +29,7 @@ export type Database = {
           severity: string | null
           treatment_plan: string | null
           updated_at: string | null
+          visit_id: string | null
         }
         Insert: {
           created_at?: string | null
@@ -44,6 +45,7 @@ export type Database = {
           severity?: string | null
           treatment_plan?: string | null
           updated_at?: string | null
+          visit_id?: string | null
         }
         Update: {
           created_at?: string | null
@@ -59,6 +61,7 @@ export type Database = {
           severity?: string | null
           treatment_plan?: string | null
           updated_at?: string | null
+          visit_id?: string | null
         }
         Relationships: [
           {
@@ -80,6 +83,13 @@ export type Database = {
             columns: ["patient_id"]
             isOneToOne: false
             referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "diagnoses_visit_id_fkey"
+            columns: ["visit_id"]
+            isOneToOne: false
+            referencedRelation: "visits"
             referencedColumns: ["id"]
           },
         ]
@@ -138,6 +148,7 @@ export type Database = {
           test_name_ar: string
           test_name_en: string | null
           updated_at: string | null
+          visit_id: string | null
         }
         Insert: {
           created_at?: string | null
@@ -151,6 +162,7 @@ export type Database = {
           test_name_ar: string
           test_name_en?: string | null
           updated_at?: string | null
+          visit_id?: string | null
         }
         Update: {
           created_at?: string | null
@@ -164,6 +176,7 @@ export type Database = {
           test_name_ar?: string
           test_name_en?: string | null
           updated_at?: string | null
+          visit_id?: string | null
         }
         Relationships: [
           {
@@ -178,6 +191,13 @@ export type Database = {
             columns: ["patient_id"]
             isOneToOne: false
             referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lab_requests_visit_id_fkey"
+            columns: ["visit_id"]
+            isOneToOne: false
+            referencedRelation: "visits"
             referencedColumns: ["id"]
           },
         ]
@@ -350,6 +370,108 @@ export type Database = {
           },
         ]
       }
+      prescriptions: {
+        Row: {
+          created_at: string | null
+          diagnosis_id: string | null
+          doctor_id: string | null
+          dosage: string
+          drug_name_ar: string
+          drug_name_en: string | null
+          duration: string | null
+          frequency: string
+          id: string
+          instructions: string | null
+          is_active: boolean | null
+          organization_id: string
+          patient_id: string
+          prescribed_by: string
+          quantity: number | null
+          refills: number | null
+          route: string | null
+          updated_at: string | null
+          visit_id: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          diagnosis_id?: string | null
+          doctor_id?: string | null
+          dosage: string
+          drug_name_ar: string
+          drug_name_en?: string | null
+          duration?: string | null
+          frequency: string
+          id?: string
+          instructions?: string | null
+          is_active?: boolean | null
+          organization_id: string
+          patient_id: string
+          prescribed_by: string
+          quantity?: number | null
+          refills?: number | null
+          route?: string | null
+          updated_at?: string | null
+          visit_id?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          diagnosis_id?: string | null
+          doctor_id?: string | null
+          dosage?: string
+          drug_name_ar?: string
+          drug_name_en?: string | null
+          duration?: string | null
+          frequency?: string
+          id?: string
+          instructions?: string | null
+          is_active?: boolean | null
+          organization_id?: string
+          patient_id?: string
+          prescribed_by?: string
+          quantity?: number | null
+          refills?: number | null
+          route?: string | null
+          updated_at?: string | null
+          visit_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "prescriptions_diagnosis_id_fkey"
+            columns: ["diagnosis_id"]
+            isOneToOne: false
+            referencedRelation: "diagnoses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "prescriptions_doctor_id_fkey"
+            columns: ["doctor_id"]
+            isOneToOne: false
+            referencedRelation: "doctors"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "prescriptions_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "prescriptions_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "prescriptions_visit_id_fkey"
+            columns: ["visit_id"]
+            isOneToOne: false
+            referencedRelation: "visits"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           created_at: string | null
@@ -400,6 +522,7 @@ export type Database = {
           scan_type_en: string | null
           status: Database["public"]["Enums"]["request_status"] | null
           updated_at: string | null
+          visit_id: string | null
         }
         Insert: {
           body_part_ar?: string | null
@@ -415,6 +538,7 @@ export type Database = {
           scan_type_en?: string | null
           status?: Database["public"]["Enums"]["request_status"] | null
           updated_at?: string | null
+          visit_id?: string | null
         }
         Update: {
           body_part_ar?: string | null
@@ -430,6 +554,7 @@ export type Database = {
           scan_type_en?: string | null
           status?: Database["public"]["Enums"]["request_status"] | null
           updated_at?: string | null
+          visit_id?: string | null
         }
         Relationships: [
           {
@@ -444,6 +569,13 @@ export type Database = {
             columns: ["patient_id"]
             isOneToOne: false
             referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "radiology_requests_visit_id_fkey"
+            columns: ["visit_id"]
+            isOneToOne: false
+            referencedRelation: "visits"
             referencedColumns: ["id"]
           },
         ]
@@ -466,6 +598,73 @@ export type Database = {
         }
         Relationships: []
       }
+      visits: {
+        Row: {
+          chief_complaint_ar: string | null
+          chief_complaint_en: string | null
+          created_at: string | null
+          created_by: string
+          doctor_id: string | null
+          id: string
+          organization_id: string
+          patient_id: string
+          status: string
+          updated_at: string | null
+          visit_notes: string | null
+          visit_type: string
+        }
+        Insert: {
+          chief_complaint_ar?: string | null
+          chief_complaint_en?: string | null
+          created_at?: string | null
+          created_by: string
+          doctor_id?: string | null
+          id?: string
+          organization_id: string
+          patient_id: string
+          status?: string
+          updated_at?: string | null
+          visit_notes?: string | null
+          visit_type?: string
+        }
+        Update: {
+          chief_complaint_ar?: string | null
+          chief_complaint_en?: string | null
+          created_at?: string | null
+          created_by?: string
+          doctor_id?: string | null
+          id?: string
+          organization_id?: string
+          patient_id?: string
+          status?: string
+          updated_at?: string | null
+          visit_notes?: string | null
+          visit_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "visits_doctor_id_fkey"
+            columns: ["doctor_id"]
+            isOneToOne: false
+            referencedRelation: "doctors"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "visits_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "visits_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       vital_signs: {
         Row: {
           blood_pressure_diastolic: number | null
@@ -481,6 +680,7 @@ export type Database = {
           recorded_by: string
           respiratory_rate: number | null
           temperature: number | null
+          visit_id: string | null
           weight: number | null
         }
         Insert: {
@@ -497,6 +697,7 @@ export type Database = {
           recorded_by: string
           respiratory_rate?: number | null
           temperature?: number | null
+          visit_id?: string | null
           weight?: number | null
         }
         Update: {
@@ -513,6 +714,7 @@ export type Database = {
           recorded_by?: string
           respiratory_rate?: number | null
           temperature?: number | null
+          visit_id?: string | null
           weight?: number | null
         }
         Relationships: [
@@ -528,6 +730,13 @@ export type Database = {
             columns: ["patient_id"]
             isOneToOne: false
             referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vital_signs_visit_id_fkey"
+            columns: ["visit_id"]
+            isOneToOne: false
+            referencedRelation: "visits"
             referencedColumns: ["id"]
           },
         ]
