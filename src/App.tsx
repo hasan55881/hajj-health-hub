@@ -13,6 +13,7 @@ import UsersPage from "./pages/UsersPage";
 import PatientsPage from "./pages/PatientsPage";
 import PatientDetailsPage from "./pages/PatientDetailsPage";
 import DoctorsPage from "./pages/DoctorsPage";
+import PrescriptionsPage from "./pages/PrescriptionsPage";
 import NotificationsPage from "./pages/NotificationsPage";
 import NotFound from "./pages/NotFound";
 
