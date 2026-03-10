@@ -8,9 +8,10 @@ import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent } from '@/components/ui/card';
-import { Plus, Search, Eye } from 'lucide-react';
+import { Plus, Search, Eye, CheckCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useNavigate } from 'react-router-dom';
+import { Badge } from '@/components/ui/badge';
 
 const PatientsPage = () => {
   const { t, lang } = useLanguage();
@@ -44,18 +45,11 @@ const PatientsPage = () => {
       return;
     }
     const { error } = await supabase.from('patients').insert({
-      full_name: form.full_name,
-      passport_number: form.passport_number,
-      nusk_number: form.nusk_number,
-      nationality: form.nationality,
-      age: parseInt(form.age),
-      gender: form.gender as 'male' | 'female',
-      phone: form.phone || null,
-      blood_type: form.blood_type || null,
-      allergies: form.allergies || null,
-      chronic_diseases: form.chronic_diseases || null,
-      registered_by: user.id,
-      organization_id: organizationId,
+      full_name: form.full_name, passport_number: form.passport_number, nusk_number: form.nusk_number,
+      nationality: form.nationality, age: parseInt(form.age), gender: form.gender as 'male' | 'female',
+      phone: form.phone || null, blood_type: form.blood_type || null,
+      allergies: form.allergies || null, chronic_diseases: form.chronic_diseases || null,
+      registered_by: user.id, organization_id: organizationId,
     });
     if (error) {
       toast({ title: 'Error', description: error.message, variant: 'destructive' });
@@ -83,12 +77,7 @@ const PatientsPage = () => {
         <div className="flex items-center gap-3">
           <div className="relative">
             <Search className="w-4 h-4 absolute top-3 start-3 text-muted-foreground" />
-            <Input
-              placeholder={t('search')}
-              value={searchTerm}
-              onChange={e => setSearchTerm(e.target.value)}
-              className="ps-9 w-64"
-            />
+            <Input placeholder={t('search')} value={searchTerm} onChange={e => setSearchTerm(e.target.value)} className="ps-9 w-64" />
           </div>
           {organizationId && (
             <Dialog open={open} onOpenChange={setOpen}>
@@ -99,26 +88,11 @@ const PatientsPage = () => {
                 <DialogHeader><DialogTitle>{t('addPatient')}</DialogTitle></DialogHeader>
                 <form onSubmit={handleSubmit} className="space-y-4">
                   <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label>{t('patientName')} *</Label>
-                      <Input value={form.full_name} onChange={e => setForm({...form, full_name: e.target.value})} required />
-                    </div>
-                    <div className="space-y-2">
-                      <Label>{t('passportNumber')} *</Label>
-                      <Input value={form.passport_number} onChange={e => setForm({...form, passport_number: e.target.value})} required dir="ltr" />
-                    </div>
-                    <div className="space-y-2">
-                      <Label>{t('nuskNumber')} *</Label>
-                      <Input value={form.nusk_number} onChange={e => setForm({...form, nusk_number: e.target.value})} required dir="ltr" />
-                    </div>
-                    <div className="space-y-2">
-                      <Label>{t('nationality')} *</Label>
-                      <Input value={form.nationality} onChange={e => setForm({...form, nationality: e.target.value})} required />
-                    </div>
-                    <div className="space-y-2">
-                      <Label>{t('age')} *</Label>
-                      <Input type="number" value={form.age} onChange={e => setForm({...form, age: e.target.value})} required dir="ltr" min="0" max="150" />
-                    </div>
+                    <div className="space-y-2"><Label>{t('patientName')} *</Label><Input value={form.full_name} onChange={e => setForm({...form, full_name: e.target.value})} required /></div>
+                    <div className="space-y-2"><Label>{t('passportNumber')} *</Label><Input value={form.passport_number} onChange={e => setForm({...form, passport_number: e.target.value})} required dir="ltr" /></div>
+                    <div className="space-y-2"><Label>{t('nuskNumber')} *</Label><Input value={form.nusk_number} onChange={e => setForm({...form, nusk_number: e.target.value})} required dir="ltr" /></div>
+                    <div className="space-y-2"><Label>{t('nationality')} *</Label><Input value={form.nationality} onChange={e => setForm({...form, nationality: e.target.value})} required /></div>
+                    <div className="space-y-2"><Label>{t('age')} *</Label><Input type="number" value={form.age} onChange={e => setForm({...form, age: e.target.value})} required dir="ltr" min="0" max="150" /></div>
                     <div className="space-y-2">
                       <Label>{t('gender')} *</Label>
                       <Select value={form.gender} onValueChange={v => setForm({...form, gender: v as 'male' | 'female'})}>
@@ -129,30 +103,17 @@ const PatientsPage = () => {
                         </SelectContent>
                       </Select>
                     </div>
-                    <div className="space-y-2">
-                      <Label>{t('phone')}</Label>
-                      <Input value={form.phone} onChange={e => setForm({...form, phone: e.target.value})} dir="ltr" />
-                    </div>
+                    <div className="space-y-2"><Label>{t('phone')}</Label><Input value={form.phone} onChange={e => setForm({...form, phone: e.target.value})} dir="ltr" /></div>
                     <div className="space-y-2">
                       <Label>{t('bloodType')}</Label>
                       <Select value={form.blood_type} onValueChange={v => setForm({...form, blood_type: v})}>
                         <SelectTrigger><SelectValue /></SelectTrigger>
-                        <SelectContent>
-                          {['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'].map(bt => (
-                            <SelectItem key={bt} value={bt}>{bt}</SelectItem>
-                          ))}
-                        </SelectContent>
+                        <SelectContent>{['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'].map(bt => <SelectItem key={bt} value={bt}>{bt}</SelectItem>)}</SelectContent>
                       </Select>
                     </div>
                   </div>
-                  <div className="space-y-2">
-                    <Label>{t('allergies')}</Label>
-                    <Input value={form.allergies} onChange={e => setForm({...form, allergies: e.target.value})} />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>{t('chronicDiseases')}</Label>
-                    <Input value={form.chronic_diseases} onChange={e => setForm({...form, chronic_diseases: e.target.value})} />
-                  </div>
+                  <div className="space-y-2"><Label>{t('allergies')}</Label><Input value={form.allergies} onChange={e => setForm({...form, allergies: e.target.value})} /></div>
+                  <div className="space-y-2"><Label>{t('chronicDiseases')}</Label><Input value={form.chronic_diseases} onChange={e => setForm({...form, chronic_diseases: e.target.value})} /></div>
                   <div className="flex gap-2 justify-end">
                     <Button type="button" variant="outline" onClick={() => setOpen(false)}>{t('cancel')}</Button>
                     <Button type="submit">{t('save')}</Button>
@@ -176,6 +137,7 @@ const PatientsPage = () => {
                   <th className="text-start p-3 font-medium">{t('nationality')}</th>
                   <th className="text-start p-3 font-medium">{t('gender')}</th>
                   <th className="text-start p-3 font-medium">{t('age')}</th>
+                  <th className="text-start p-3 font-medium">{t('status')}</th>
                   {userRole === 'admin' && <th className="text-start p-3 font-medium">{t('organizations')}</th>}
                   <th className="text-start p-3 font-medium">{t('actions')}</th>
                 </tr>
@@ -189,6 +151,13 @@ const PatientsPage = () => {
                     <td className="p-3">{p.nationality}</td>
                     <td className="p-3">{t(p.gender)}</td>
                     <td className="p-3">{p.age}</td>
+                    <td className="p-3">
+                      {p.case_completed ? (
+                        <Badge className="bg-emerald-500/10 text-emerald-600 gap-1"><CheckCircle className="w-3 h-3" />{t('completedCase')}</Badge>
+                      ) : (
+                        <Badge variant="outline" className="text-amber-600 border-amber-300">{t('activeCase')}</Badge>
+                      )}
+                    </td>
                     {userRole === 'admin' && (
                       <td className="p-3 text-muted-foreground text-xs">
                         {p.organizations ? (lang === 'ar' ? p.organizations.name_ar : p.organizations.name_en) : '-'}
@@ -203,9 +172,7 @@ const PatientsPage = () => {
                 ))}
               </tbody>
             </table>
-            {filtered.length === 0 && (
-              <div className="text-center py-12 text-muted-foreground">{t('noData')}</div>
-            )}
+            {filtered.length === 0 && <div className="text-center py-12 text-muted-foreground">{t('noData')}</div>}
           </div>
         </CardContent>
       </Card>
