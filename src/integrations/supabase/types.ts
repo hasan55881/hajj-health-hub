@@ -16,6 +16,7 @@ export type Database = {
     Tables: {
       diagnoses: {
         Row: {
+          case_type: string | null
           created_at: string | null
           diagnosed_by: string
           diagnosis_ar: string
@@ -32,6 +33,7 @@ export type Database = {
           visit_id: string | null
         }
         Insert: {
+          case_type?: string | null
           created_at?: string | null
           diagnosed_by: string
           diagnosis_ar: string
@@ -48,6 +50,7 @@ export type Database = {
           visit_id?: string | null
         }
         Update: {
+          case_type?: string | null
           created_at?: string | null
           diagnosed_by?: string
           diagnosis_ar?: string
@@ -313,6 +316,7 @@ export type Database = {
           age: number
           allergies: string | null
           blood_type: string | null
+          case_completed: boolean | null
           chronic_diseases: string | null
           created_at: string | null
           full_name: string
@@ -330,6 +334,7 @@ export type Database = {
           age: number
           allergies?: string | null
           blood_type?: string | null
+          case_completed?: boolean | null
           chronic_diseases?: string | null
           created_at?: string | null
           full_name: string
@@ -347,6 +352,7 @@ export type Database = {
           age?: number
           allergies?: string | null
           blood_type?: string | null
+          case_completed?: boolean | null
           chronic_diseases?: string | null
           created_at?: string | null
           full_name?: string
