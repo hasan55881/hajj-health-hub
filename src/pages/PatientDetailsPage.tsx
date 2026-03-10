@@ -11,10 +11,13 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { ArrowRight, ArrowLeft, Plus, HeartPulse, Stethoscope, FlaskConical, ScanLine, Pill, CalendarCheck, Building2, Clock, CheckCircle } from 'lucide-react';
+import { ArrowRight, ArrowLeft, Plus, HeartPulse, Stethoscope, FlaskConical, ScanLine, Pill, CalendarCheck, Building2, Clock, CheckCircle, CircleCheck, CircleX } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
-import { Separator } from '@/components/ui/separator';
+import SearchableCombobox from '@/components/SearchableCombobox';
+import { icdCodes } from '@/data/icdCodes';
+import { medications } from '@/data/medications';
+import { caseTypes } from '@/data/caseTypes';
 
 const PatientDetailsPage = () => {
   const { id } = useParams();
@@ -32,7 +35,6 @@ const PatientDetailsPage = () => {
   const [radiologyRequests, setRadiologyRequests] = useState<any[]>([]);
   const [doctors, setDoctors] = useState<any[]>([]);
 
-  // Dialog states
   const [visitOpen, setVisitOpen] = useState(false);
   const [vitalsOpen, setVitalsOpen] = useState(false);
   const [diagnosisOpen, setDiagnosisOpen] = useState(false);
@@ -40,17 +42,14 @@ const PatientDetailsPage = () => {
   const [labOpen, setLabOpen] = useState(false);
   const [radiologyOpen, setRadiologyOpen] = useState(false);
 
-  // Forms
   const [visitForm, setVisitForm] = useState({ visit_type: 'outpatient', chief_complaint_ar: '', chief_complaint_en: '', visit_notes: '', doctor_id: '' });
   const [vitalsForm, setVitalsForm] = useState({ temperature: '', bp_sys: '', bp_dia: '', heart_rate: '', respiratory_rate: '', oxygen: '', weight: '', height: '', notes: '' });
-  const [diagForm, setDiagForm] = useState({ diagnosis_ar: '', diagnosis_en: '', icd_code: '', severity: 'moderate', treatment_plan: '', medications: '', doctor_id: '' });
+  const [diagForm, setDiagForm] = useState({ diagnosis_ar: '', diagnosis_en: '', icd_code: '', severity: 'moderate', treatment_plan: '', medications: '', doctor_id: '', case_type: 'other' });
   const [prescForm, setPrescForm] = useState({ drug_name_ar: '', drug_name_en: '', dosage: '', frequency: 'onceDaily', duration: '', route: 'oral', quantity: '', refills: '0', instructions: '', doctor_id: '', diagnosis_id: '' });
   const [labForm, setLabForm] = useState({ test_name_ar: '', test_name_en: '', notes: '' });
   const [radioForm, setRadioForm] = useState({ scan_type_ar: '', scan_type_en: '', body_part_ar: '', body_part_en: '', notes: '' });
 
-  useEffect(() => {
-    if (id) fetchAll();
-  }, [id]);
+  useEffect(() => { if (id) fetchAll(); }, [id]);
 
   const fetchAll = async () => {
     const [patientRes, visitsRes, vitalsRes, diagRes, prescRes, labRes, radioRes, doctorsRes] = await Promise.all([
@@ -73,19 +72,18 @@ const PatientDetailsPage = () => {
     setDoctors(doctorsRes.data || []);
   };
 
+  const toggleCaseCompleted = async () => {
+    if (!patient) return;
+    const newVal = !patient.case_completed;
+    await supabase.from('patients').update({ case_completed: newVal } as any).eq('id', id!);
+    setPatient({ ...patient, case_completed: newVal });
+    toast({ title: lang === 'ar' ? (newVal ? 'تم إنهاء الحالة' : 'تم إعادة فتح الحالة') : (newVal ? 'Case completed' : 'Case reopened') });
+  };
+
   const addVisit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user || !organizationId) return;
-    const { error } = await supabase.from('visits').insert({
-      patient_id: id!,
-      organization_id: organizationId,
-      doctor_id: visitForm.doctor_id || null,
-      visit_type: visitForm.visit_type,
-      chief_complaint_ar: visitForm.chief_complaint_ar || null,
-      chief_complaint_en: visitForm.chief_complaint_en || null,
-      visit_notes: visitForm.visit_notes || null,
-      created_by: user.id,
-    });
+    const { error } = await supabase.from('visits').insert({ patient_id: id!, organization_id: organizationId, doctor_id: visitForm.doctor_id || null, visit_type: visitForm.visit_type, chief_complaint_ar: visitForm.chief_complaint_ar || null, chief_complaint_en: visitForm.chief_complaint_en || null, visit_notes: visitForm.visit_notes || null, created_by: user.id });
     if (error) { toast({ title: 'Error', description: error.message, variant: 'destructive' }); return; }
     toast({ title: lang === 'ar' ? 'تم إضافة الزيارة' : 'Visit added' });
     setVisitOpen(false);
@@ -102,8 +100,7 @@ const PatientDetailsPage = () => {
     e.preventDefault();
     if (!user || !organizationId) return;
     const { error } = await supabase.from('vital_signs').insert({
-      patient_id: id!,
-      temperature: vitalsForm.temperature ? parseFloat(vitalsForm.temperature) : null,
+      patient_id: id!, temperature: vitalsForm.temperature ? parseFloat(vitalsForm.temperature) : null,
       blood_pressure_systolic: vitalsForm.bp_sys ? parseInt(vitalsForm.bp_sys) : null,
       blood_pressure_diastolic: vitalsForm.bp_dia ? parseInt(vitalsForm.bp_dia) : null,
       heart_rate: vitalsForm.heart_rate ? parseInt(vitalsForm.heart_rate) : null,
@@ -111,9 +108,7 @@ const PatientDetailsPage = () => {
       oxygen_saturation: vitalsForm.oxygen ? parseFloat(vitalsForm.oxygen) : null,
       weight: vitalsForm.weight ? parseFloat(vitalsForm.weight) : null,
       height: vitalsForm.height ? parseFloat(vitalsForm.height) : null,
-      notes: vitalsForm.notes || null,
-      recorded_by: user.id,
-      organization_id: organizationId,
+      notes: vitalsForm.notes || null, recorded_by: user.id, organization_id: organizationId,
     });
     if (error) { toast({ title: 'Error', description: error.message, variant: 'destructive' }); return; }
     toast({ title: lang === 'ar' ? 'تم الإضافة' : 'Added' });
@@ -126,21 +121,16 @@ const PatientDetailsPage = () => {
     e.preventDefault();
     if (!user || !organizationId) return;
     const { error } = await supabase.from('diagnoses').insert({
-      patient_id: id!,
-      diagnosis_ar: diagForm.diagnosis_ar,
-      diagnosis_en: diagForm.diagnosis_en || null,
-      icd_code: diagForm.icd_code || null,
-      severity: diagForm.severity,
-      treatment_plan: diagForm.treatment_plan || null,
-      medications: diagForm.medications || null,
-      doctor_id: diagForm.doctor_id || null,
-      diagnosed_by: user.id,
-      organization_id: organizationId,
-    });
+      patient_id: id!, diagnosis_ar: diagForm.diagnosis_ar, diagnosis_en: diagForm.diagnosis_en || null,
+      icd_code: diagForm.icd_code || null, severity: diagForm.severity,
+      treatment_plan: diagForm.treatment_plan || null, medications: diagForm.medications || null,
+      doctor_id: diagForm.doctor_id || null, diagnosed_by: user.id, organization_id: organizationId,
+      case_type: diagForm.case_type || 'other',
+    } as any);
     if (error) { toast({ title: 'Error', description: error.message, variant: 'destructive' }); return; }
     toast({ title: lang === 'ar' ? 'تم الإضافة' : 'Added' });
     setDiagnosisOpen(false);
-    setDiagForm({ diagnosis_ar: '', diagnosis_en: '', icd_code: '', severity: 'moderate', treatment_plan: '', medications: '', doctor_id: '' });
+    setDiagForm({ diagnosis_ar: '', diagnosis_en: '', icd_code: '', severity: 'moderate', treatment_plan: '', medications: '', doctor_id: '', case_type: 'other' });
     fetchAll();
   };
 
@@ -148,20 +138,12 @@ const PatientDetailsPage = () => {
     e.preventDefault();
     if (!user || !organizationId) return;
     const { error } = await supabase.from('prescriptions').insert({
-      patient_id: id!,
-      organization_id: organizationId,
-      doctor_id: prescForm.doctor_id || null,
-      diagnosis_id: prescForm.diagnosis_id || null,
-      prescribed_by: user.id,
-      drug_name_ar: prescForm.drug_name_ar,
-      drug_name_en: prescForm.drug_name_en || null,
-      dosage: prescForm.dosage,
-      frequency: prescForm.frequency,
-      duration: prescForm.duration || null,
-      route: prescForm.route,
-      quantity: prescForm.quantity ? parseInt(prescForm.quantity) : null,
-      refills: parseInt(prescForm.refills) || 0,
-      instructions: prescForm.instructions || null,
+      patient_id: id!, organization_id: organizationId, doctor_id: prescForm.doctor_id || null,
+      diagnosis_id: prescForm.diagnosis_id || null, prescribed_by: user.id,
+      drug_name_ar: prescForm.drug_name_ar, drug_name_en: prescForm.drug_name_en || null,
+      dosage: prescForm.dosage, frequency: prescForm.frequency, duration: prescForm.duration || null,
+      route: prescForm.route, quantity: prescForm.quantity ? parseInt(prescForm.quantity) : null,
+      refills: parseInt(prescForm.refills) || 0, instructions: prescForm.instructions || null,
     });
     if (error) { toast({ title: 'Error', description: error.message, variant: 'destructive' }); return; }
     toast({ title: lang === 'ar' ? 'تم إضافة الوصفة' : 'Prescription added' });
@@ -173,10 +155,7 @@ const PatientDetailsPage = () => {
   const addLabRequest = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user || !organizationId) return;
-    const { error } = await supabase.from('lab_requests').insert({
-      patient_id: id!, test_name_ar: labForm.test_name_ar, test_name_en: labForm.test_name_en || null,
-      notes: labForm.notes || null, requested_by: user.id, organization_id: organizationId,
-    });
+    const { error } = await supabase.from('lab_requests').insert({ patient_id: id!, test_name_ar: labForm.test_name_ar, test_name_en: labForm.test_name_en || null, notes: labForm.notes || null, requested_by: user.id, organization_id: organizationId });
     if (error) { toast({ title: 'Error', description: error.message, variant: 'destructive' }); return; }
     toast({ title: lang === 'ar' ? 'تم الطلب' : 'Requested' });
     setLabOpen(false);
@@ -187,11 +166,7 @@ const PatientDetailsPage = () => {
   const addRadiologyRequest = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user || !organizationId) return;
-    const { error } = await supabase.from('radiology_requests').insert({
-      patient_id: id!, scan_type_ar: radioForm.scan_type_ar, scan_type_en: radioForm.scan_type_en || null,
-      body_part_ar: radioForm.body_part_ar || null, body_part_en: radioForm.body_part_en || null,
-      notes: radioForm.notes || null, requested_by: user.id, organization_id: organizationId,
-    });
+    const { error } = await supabase.from('radiology_requests').insert({ patient_id: id!, scan_type_ar: radioForm.scan_type_ar, scan_type_en: radioForm.scan_type_en || null, body_part_ar: radioForm.body_part_ar || null, body_part_en: radioForm.body_part_en || null, notes: radioForm.notes || null, requested_by: user.id, organization_id: organizationId });
     if (error) { toast({ title: 'Error', description: error.message, variant: 'destructive' }); return; }
     toast({ title: lang === 'ar' ? 'تم الطلب' : 'Requested' });
     setRadiologyOpen(false);
@@ -199,15 +174,8 @@ const PatientDetailsPage = () => {
     fetchAll();
   };
 
-  const updateLabStatus = async (labId: string, status: string) => {
-    await supabase.from('lab_requests').update({ status: status as any }).eq('id', labId);
-    fetchAll();
-  };
-
-  const updateRadioStatus = async (radioId: string, status: string) => {
-    await supabase.from('radiology_requests').update({ status: status as any }).eq('id', radioId);
-    fetchAll();
-  };
+  const updateLabStatus = async (labId: string, status: string) => { await supabase.from('lab_requests').update({ status: status as any }).eq('id', labId); fetchAll(); };
+  const updateRadioStatus = async (radioId: string, status: string) => { await supabase.from('radiology_requests').update({ status: status as any }).eq('id', radioId); fetchAll(); };
 
   if (!patient) return <div className="flex items-center justify-center h-64 text-muted-foreground">{t('loading')}</div>;
 
@@ -222,25 +190,28 @@ const PatientDetailsPage = () => {
   const frequencies = ['onceDaily', 'twiceDaily', 'thriceDaily', 'fourTimesDaily', 'asNeeded', 'beforeMeals', 'afterMeals'];
   const visitTypes = ['outpatient', 'inpatient', 'emergency', 'followup', 'consultation'];
 
+  const icdItems = icdCodes.map(c => ({ value: c.code, label: `${c.code} - ${lang === 'ar' ? c.ar : c.en}`, sublabel: lang === 'ar' ? c.en : c.ar }));
+  const medItems = medications.map(m => ({ value: lang === 'ar' ? m.ar : m.en, label: lang === 'ar' ? m.ar : m.en, sublabel: lang === 'ar' ? m.en : m.ar }));
+
   return (
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center gap-3">
-        <Button variant="ghost" size="icon" onClick={() => navigate('/patients')}>
-          <BackIcon className="w-5 h-5" />
-        </Button>
+        <Button variant="ghost" size="icon" onClick={() => navigate('/patients')}><BackIcon className="w-5 h-5" /></Button>
         <div className="flex-1">
           <div className="flex items-center gap-2">
             <h1 className="text-2xl font-bold">{patient.full_name}</h1>
             <Badge variant="outline" className="text-xs">{t('unifiedPatientFile')}</Badge>
+            {patient.case_completed && <Badge className="bg-emerald-500/10 text-emerald-600 gap-1"><CheckCircle className="w-3 h-3" />{t('completedCase')}</Badge>}
           </div>
-          <p className="text-muted-foreground text-sm">
-            {t('passportNumber')}: {patient.passport_number} | {t('nuskNumber')}: {patient.nusk_number}
-          </p>
+          <p className="text-muted-foreground text-sm">{t('passportNumber')}: {patient.passport_number} | {t('nuskNumber')}: {patient.nusk_number}</p>
         </div>
+        <Button variant={patient.case_completed ? 'outline' : 'default'} size="sm" onClick={toggleCaseCompleted} className="gap-1">
+          {patient.case_completed ? <><CircleX className="w-4 h-4" />{t('markIncomplete')}</> : <><CircleCheck className="w-4 h-4" />{t('markComplete')}</>}
+        </Button>
       </div>
 
-      {/* Patient Info Card */}
+      {/* Patient Info */}
       <Card>
         <CardContent className="pt-6">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
@@ -258,42 +229,21 @@ const PatientDetailsPage = () => {
 
       {/* Quick Stats */}
       <div className="grid grid-cols-2 md:grid-cols-6 gap-3">
-        <Card className="bg-blue-500/5 border-blue-500/20">
-          <CardContent className="p-3 text-center">
-            <p className="text-2xl font-bold text-blue-600">{visits.length}</p>
-            <p className="text-xs text-muted-foreground">{t('visits')}</p>
-          </CardContent>
-        </Card>
-        <Card className="bg-red-500/5 border-red-500/20">
-          <CardContent className="p-3 text-center">
-            <p className="text-2xl font-bold text-red-600">{vitals.length}</p>
-            <p className="text-xs text-muted-foreground">{t('vitalSigns')}</p>
-          </CardContent>
-        </Card>
-        <Card className="bg-purple-500/5 border-purple-500/20">
-          <CardContent className="p-3 text-center">
-            <p className="text-2xl font-bold text-purple-600">{diagnoses.length}</p>
-            <p className="text-xs text-muted-foreground">{t('diagnosis')}</p>
-          </CardContent>
-        </Card>
-        <Card className="bg-emerald-500/5 border-emerald-500/20">
-          <CardContent className="p-3 text-center">
-            <p className="text-2xl font-bold text-emerald-600">{prescriptions.length}</p>
-            <p className="text-xs text-muted-foreground">{t('prescriptions')}</p>
-          </CardContent>
-        </Card>
-        <Card className="bg-amber-500/5 border-amber-500/20">
-          <CardContent className="p-3 text-center">
-            <p className="text-2xl font-bold text-amber-600">{labRequests.length}</p>
-            <p className="text-xs text-muted-foreground">{t('labRequests')}</p>
-          </CardContent>
-        </Card>
-        <Card className="bg-cyan-500/5 border-cyan-500/20">
-          <CardContent className="p-3 text-center">
-            <p className="text-2xl font-bold text-cyan-600">{radiologyRequests.length}</p>
-            <p className="text-xs text-muted-foreground">{t('radiologyRequests')}</p>
-          </CardContent>
-        </Card>
+        {[
+          { count: visits.length, label: t('visits'), color: 'blue' },
+          { count: vitals.length, label: t('vitalSigns'), color: 'red' },
+          { count: diagnoses.length, label: t('diagnosis'), color: 'purple' },
+          { count: prescriptions.length, label: t('prescriptions'), color: 'emerald' },
+          { count: labRequests.length, label: t('labRequests'), color: 'amber' },
+          { count: radiologyRequests.length, label: t('radiologyRequests'), color: 'cyan' },
+        ].map((s, i) => (
+          <Card key={i} className={`bg-${s.color}-500/5 border-${s.color}-500/20`}>
+            <CardContent className="p-3 text-center">
+              <p className={`text-2xl font-bold text-${s.color}-600`}>{s.count}</p>
+              <p className="text-xs text-muted-foreground">{s.label}</p>
+            </CardContent>
+          </Card>
+        ))}
       </div>
 
       {/* Tabs */}
@@ -307,7 +257,7 @@ const PatientDetailsPage = () => {
           <TabsTrigger value="radiology" className="gap-1"><ScanLine className="w-4 h-4" />{t('radiologyRequests')}</TabsTrigger>
         </TabsList>
 
-        {/* ===== VISITS TAB ===== */}
+        {/* VISITS */}
         <TabsContent value="visits" className="space-y-4">
           <div className="flex justify-between items-center">
             <p className="text-sm text-muted-foreground">{t('visitHistory')} - {t('allOrganizations')}</p>
@@ -321,18 +271,14 @@ const PatientDetailsPage = () => {
                       <Label>{t('visitType')} *</Label>
                       <Select value={visitForm.visit_type} onValueChange={v => setVisitForm({...visitForm, visit_type: v})}>
                         <SelectTrigger><SelectValue /></SelectTrigger>
-                        <SelectContent>
-                          {visitTypes.map(vt => <SelectItem key={vt} value={vt}>{t(vt as any)}</SelectItem>)}
-                        </SelectContent>
+                        <SelectContent>{visitTypes.map(vt => <SelectItem key={vt} value={vt}>{t(vt as any)}</SelectItem>)}</SelectContent>
                       </Select>
                     </div>
                     <div className="space-y-2">
                       <Label>{t('selectDoctor')}</Label>
                       <Select value={visitForm.doctor_id} onValueChange={v => setVisitForm({...visitForm, doctor_id: v})}>
                         <SelectTrigger><SelectValue /></SelectTrigger>
-                        <SelectContent>
-                          {doctors.map(d => <SelectItem key={d.id} value={d.id}>{lang === 'ar' ? d.name_ar : d.name_en}</SelectItem>)}
-                        </SelectContent>
+                        <SelectContent>{doctors.map(d => <SelectItem key={d.id} value={d.id}>{lang === 'ar' ? d.name_ar : d.name_en}</SelectItem>)}</SelectContent>
                       </Select>
                     </div>
                   </div>
@@ -356,30 +302,20 @@ const PatientDetailsPage = () => {
                       <div className="flex items-center gap-2">
                         <span className="text-lg">{visitTypeIcons[v.visit_type] || '🏥'}</span>
                         <div>
-                          <p className="font-semibold">{t(v.visit_type as any)} </p>
+                          <p className="font-semibold">{t(v.visit_type as any)}</p>
                           <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                            <Building2 className="w-3 h-3" />
-                            <span>{orgName(v.organizations)}</span>
-                            <Clock className="w-3 h-3 ms-2" />
-                            <span>{fmtDate(v.created_at)}</span>
+                            <Building2 className="w-3 h-3" /><span>{orgName(v.organizations)}</span>
+                            <Clock className="w-3 h-3 ms-2" /><span>{fmtDate(v.created_at)}</span>
                           </div>
                         </div>
                       </div>
                       <div className="flex items-center gap-2">
-                        <Badge className={v.status === 'active' ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'}>
-                          {v.status === 'active' ? t('visitActive') : t('visitCompleted')}
-                        </Badge>
-                        {v.status === 'active' && (
-                          <Button size="sm" variant="outline" onClick={() => endVisit(v.id)}>
-                            <CheckCircle className="w-3 h-3 me-1" />{t('endVisit')}
-                          </Button>
-                        )}
+                        <Badge className={v.status === 'active' ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'}>{v.status === 'active' ? t('visitActive') : t('visitCompleted')}</Badge>
+                        {v.status === 'active' && <Button size="sm" variant="outline" onClick={() => endVisit(v.id)}><CheckCircle className="w-3 h-3 me-1" />{t('endVisit')}</Button>}
                       </div>
                     </div>
                     {v.doctors && <p className="text-sm text-muted-foreground">🩺 {lang === 'ar' ? v.doctors.name_ar : v.doctors.name_en}</p>}
-                    {(v.chief_complaint_ar || v.chief_complaint_en) && (
-                      <p className="text-sm"><span className="text-muted-foreground">{t('chiefComplaint')}:</span> {lang === 'ar' ? v.chief_complaint_ar : (v.chief_complaint_en || v.chief_complaint_ar)}</p>
-                    )}
+                    {(v.chief_complaint_ar || v.chief_complaint_en) && <p className="text-sm"><span className="text-muted-foreground">{t('chiefComplaint')}:</span> {lang === 'ar' ? v.chief_complaint_ar : (v.chief_complaint_en || v.chief_complaint_ar)}</p>}
                     {v.visit_notes && <p className="text-sm text-muted-foreground">{v.visit_notes}</p>}
                   </CardContent>
                 </Card>
@@ -388,7 +324,7 @@ const PatientDetailsPage = () => {
           )}
         </TabsContent>
 
-        {/* ===== VITALS TAB ===== */}
+        {/* VITALS */}
         <TabsContent value="vitals" className="space-y-4">
           <div className="flex justify-end">
             <Dialog open={vitalsOpen} onOpenChange={setVitalsOpen}>
@@ -422,8 +358,7 @@ const PatientDetailsPage = () => {
                   <CardContent className="pt-4">
                     <div className="flex justify-between items-start mb-2">
                       <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                        <Building2 className="w-3 h-3" /><span>{orgName(v.organizations)}</span>
-                        <span>•</span><span>{fmtDate(v.created_at)}</span>
+                        <Building2 className="w-3 h-3" /><span>{orgName(v.organizations)}</span><span>•</span><span>{fmtDate(v.created_at)}</span>
                       </div>
                     </div>
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
@@ -443,36 +378,55 @@ const PatientDetailsPage = () => {
           )}
         </TabsContent>
 
-        {/* ===== DIAGNOSIS TAB ===== */}
+        {/* DIAGNOSIS */}
         <TabsContent value="diagnosis" className="space-y-4">
           <div className="flex justify-end">
             <Dialog open={diagnosisOpen} onOpenChange={setDiagnosisOpen}>
               <DialogTrigger asChild><Button size="sm"><Plus className="w-4 h-4 me-1" />{t('addDiagnosis')}</Button></DialogTrigger>
-              <DialogContent className="max-w-lg">
+              <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
                 <DialogHeader><DialogTitle>{t('addDiagnosis')}</DialogTitle></DialogHeader>
                 <form onSubmit={addDiagnosis} className="space-y-4">
+                  {/* Case Type */}
+                  <div className="space-y-2">
+                    <Label>{t('caseType')} *</Label>
+                    <Select value={diagForm.case_type} onValueChange={v => setDiagForm({...diagForm, case_type: v})}>
+                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectContent>{caseTypes.map(ct => <SelectItem key={ct.value} value={ct.value}>{lang === 'ar' ? ct.ar : ct.en}</SelectItem>)}</SelectContent>
+                    </Select>
+                  </div>
+                  {/* ICD Code searchable */}
+                  <div className="space-y-2">
+                    <Label>{t('icdCode')}</Label>
+                    <SearchableCombobox
+                      items={icdItems}
+                      value={diagForm.icd_code}
+                      onChange={(val, label) => {
+                        setDiagForm({...diagForm, icd_code: val,
+                          diagnosis_ar: label ? icdCodes.find(c => c.code === val)?.ar || diagForm.diagnosis_ar : diagForm.diagnosis_ar,
+                          diagnosis_en: label ? icdCodes.find(c => c.code === val)?.en || diagForm.diagnosis_en : diagForm.diagnosis_en,
+                        });
+                      }}
+                      placeholder={t('searchICD')}
+                      dir="ltr"
+                    />
+                  </div>
                   <div className="space-y-2"><Label>{t('diagnosisAr')} *</Label><Textarea value={diagForm.diagnosis_ar} onChange={e => setDiagForm({...diagForm, diagnosis_ar: e.target.value})} required /></div>
                   <div className="space-y-2"><Label>{t('diagnosisEn')}</Label><Textarea value={diagForm.diagnosis_en} onChange={e => setDiagForm({...diagForm, diagnosis_en: e.target.value})} dir="ltr" /></div>
                   <div className="grid grid-cols-2 gap-3">
-                    <div className="space-y-2"><Label>{t('icdCode')}</Label><Input value={diagForm.icd_code} onChange={e => setDiagForm({...diagForm, icd_code: e.target.value})} dir="ltr" /></div>
                     <div className="space-y-2">
                       <Label>{t('severity')}</Label>
                       <Select value={diagForm.severity} onValueChange={v => setDiagForm({...diagForm, severity: v})}>
                         <SelectTrigger><SelectValue /></SelectTrigger>
-                        <SelectContent>
-                          {['mild', 'moderate', 'severe', 'critical'].map(s => <SelectItem key={s} value={s}>{t(s as any)}</SelectItem>)}
-                        </SelectContent>
+                        <SelectContent>{['mild', 'moderate', 'severe', 'critical'].map(s => <SelectItem key={s} value={s}>{t(s as any)}</SelectItem>)}</SelectContent>
                       </Select>
                     </div>
-                  </div>
-                  <div className="space-y-2">
-                    <Label>{t('selectDoctor')}</Label>
-                    <Select value={diagForm.doctor_id} onValueChange={v => setDiagForm({...diagForm, doctor_id: v})}>
-                      <SelectTrigger><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        {doctors.map(d => <SelectItem key={d.id} value={d.id}>{lang === 'ar' ? `${d.name_ar} - ${d.specialty_ar}` : `${d.name_en} - ${d.specialty_en}`}</SelectItem>)}
-                      </SelectContent>
-                    </Select>
+                    <div className="space-y-2">
+                      <Label>{t('selectDoctor')}</Label>
+                      <Select value={diagForm.doctor_id} onValueChange={v => setDiagForm({...diagForm, doctor_id: v})}>
+                        <SelectTrigger><SelectValue /></SelectTrigger>
+                        <SelectContent>{doctors.map(d => <SelectItem key={d.id} value={d.id}>{lang === 'ar' ? `${d.name_ar} - ${d.specialty_ar}` : `${d.name_en} - ${d.specialty_en}`}</SelectItem>)}</SelectContent>
+                      </Select>
+                    </div>
                   </div>
                   <div className="space-y-2"><Label>{t('treatmentPlan')}</Label><Textarea value={diagForm.treatment_plan} onChange={e => setDiagForm({...diagForm, treatment_plan: e.target.value})} /></div>
                   <div className="space-y-2"><Label>{t('medications')}</Label><Textarea value={diagForm.medications} onChange={e => setDiagForm({...diagForm, medications: e.target.value})} /></div>
@@ -486,31 +440,36 @@ const PatientDetailsPage = () => {
           </div>
           {diagnoses.length === 0 ? <p className="text-muted-foreground text-center py-8">{t('noData')}</p> : (
             <div className="space-y-3">
-              {diagnoses.map(d => (
-                <Card key={d.id}>
-                  <CardContent className="pt-4 space-y-2">
-                    <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1">
-                      <Building2 className="w-3 h-3" /><span>{orgName(d.organizations)}</span>
-                      <span>•</span><span>{fmtDate(d.created_at)}</span>
-                    </div>
-                    <div className="flex items-start justify-between">
-                      <div>
-                        <p className="font-medium">{lang === 'ar' ? d.diagnosis_ar : (d.diagnosis_en || d.diagnosis_ar)}</p>
-                        {d.icd_code && <p className="text-xs text-muted-foreground font-mono">ICD: {d.icd_code}</p>}
+              {diagnoses.map(d => {
+                const ct = caseTypes.find(c => c.value === (d as any).case_type);
+                return (
+                  <Card key={d.id}>
+                    <CardContent className="pt-4 space-y-2">
+                      <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1">
+                        <Building2 className="w-3 h-3" /><span>{orgName(d.organizations)}</span><span>•</span><span>{fmtDate(d.created_at)}</span>
                       </div>
-                      <Badge className={severityColors[d.severity || 'moderate']}>{t((d.severity || 'moderate') as any)}</Badge>
-                    </div>
-                    {d.doctors && <p className="text-sm text-muted-foreground">🩺 {lang === 'ar' ? d.doctors.name_ar : d.doctors.name_en} - {lang === 'ar' ? d.doctors.specialty_ar : d.doctors.specialty_en}</p>}
-                    {d.treatment_plan && <p className="text-sm"><span className="text-muted-foreground">{t('treatmentPlan')}:</span> {d.treatment_plan}</p>}
-                    {d.medications && <p className="text-sm"><span className="text-muted-foreground">{t('medications')}:</span> {d.medications}</p>}
-                  </CardContent>
-                </Card>
-              ))}
+                      <div className="flex items-start justify-between">
+                        <div>
+                          <p className="font-medium">{lang === 'ar' ? d.diagnosis_ar : (d.diagnosis_en || d.diagnosis_ar)}</p>
+                          {d.icd_code && <p className="text-xs text-muted-foreground font-mono">ICD: {d.icd_code}</p>}
+                        </div>
+                        <div className="flex gap-1">
+                          {ct && <Badge variant="outline" className="text-xs">{lang === 'ar' ? ct.ar : ct.en}</Badge>}
+                          <Badge className={severityColors[d.severity || 'moderate']}>{t((d.severity || 'moderate') as any)}</Badge>
+                        </div>
+                      </div>
+                      {d.doctors && <p className="text-sm text-muted-foreground">🩺 {lang === 'ar' ? d.doctors.name_ar : d.doctors.name_en} - {lang === 'ar' ? d.doctors.specialty_ar : d.doctors.specialty_en}</p>}
+                      {d.treatment_plan && <p className="text-sm"><span className="text-muted-foreground">{t('treatmentPlan')}:</span> {d.treatment_plan}</p>}
+                      {d.medications && <p className="text-sm"><span className="text-muted-foreground">{t('medications')}:</span> {d.medications}</p>}
+                    </CardContent>
+                  </Card>
+                );
+              })}
             </div>
           )}
         </TabsContent>
 
-        {/* ===== PRESCRIPTIONS TAB ===== */}
+        {/* PRESCRIPTIONS */}
         <TabsContent value="prescriptions" className="space-y-4">
           <div className="flex justify-end">
             <Dialog open={prescriptionOpen} onOpenChange={setPrescriptionOpen}>
@@ -518,9 +477,21 @@ const PatientDetailsPage = () => {
               <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
                 <DialogHeader><DialogTitle>{t('addPrescription')}</DialogTitle></DialogHeader>
                 <form onSubmit={addPrescription} className="space-y-4">
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="space-y-2"><Label>{t('drugName')} (AR) *</Label><Input value={prescForm.drug_name_ar} onChange={e => setPrescForm({...prescForm, drug_name_ar: e.target.value})} required /></div>
-                    <div className="space-y-2"><Label>{t('drugName')} (EN)</Label><Input value={prescForm.drug_name_en} onChange={e => setPrescForm({...prescForm, drug_name_en: e.target.value})} dir="ltr" /></div>
+                  {/* Drug name searchable */}
+                  <div className="space-y-2">
+                    <Label>{t('drugName')} *</Label>
+                    <SearchableCombobox
+                      items={medItems}
+                      value={prescForm.drug_name_ar}
+                      onChange={(val, label) => {
+                        const med = medications.find(m => m.ar === val || m.en === val);
+                        setPrescForm({...prescForm,
+                          drug_name_ar: med ? med.ar : val,
+                          drug_name_en: med ? med.en : '',
+                        });
+                      }}
+                      placeholder={t('searchMedication')}
+                    />
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div className="space-y-2"><Label>{t('dosage')} *</Label><Input value={prescForm.dosage} onChange={e => setPrescForm({...prescForm, dosage: e.target.value})} required placeholder={lang === 'ar' ? 'مثال: 500mg' : 'e.g. 500mg'} dir="ltr" /></div>
@@ -528,9 +499,7 @@ const PatientDetailsPage = () => {
                       <Label>{t('frequency')} *</Label>
                       <Select value={prescForm.frequency} onValueChange={v => setPrescForm({...prescForm, frequency: v})}>
                         <SelectTrigger><SelectValue /></SelectTrigger>
-                        <SelectContent>
-                          {frequencies.map(f => <SelectItem key={f} value={f}>{t(f as any)}</SelectItem>)}
-                        </SelectContent>
+                        <SelectContent>{frequencies.map(f => <SelectItem key={f} value={f}>{t(f as any)}</SelectItem>)}</SelectContent>
                       </Select>
                     </div>
                   </div>
@@ -540,9 +509,7 @@ const PatientDetailsPage = () => {
                       <Label>{t('route')}</Label>
                       <Select value={prescForm.route} onValueChange={v => setPrescForm({...prescForm, route: v})}>
                         <SelectTrigger><SelectValue /></SelectTrigger>
-                        <SelectContent>
-                          {routes.map(r => <SelectItem key={r} value={r}>{t(r as any)}</SelectItem>)}
-                        </SelectContent>
+                        <SelectContent>{routes.map(r => <SelectItem key={r} value={r}>{t(r as any)}</SelectItem>)}</SelectContent>
                       </Select>
                     </div>
                     <div className="space-y-2"><Label>{t('quantity')}</Label><Input value={prescForm.quantity} onChange={e => setPrescForm({...prescForm, quantity: e.target.value})} type="number" dir="ltr" /></div>
@@ -552,12 +519,10 @@ const PatientDetailsPage = () => {
                       <Label>{t('selectDoctor')}</Label>
                       <Select value={prescForm.doctor_id} onValueChange={v => setPrescForm({...prescForm, doctor_id: v})}>
                         <SelectTrigger><SelectValue /></SelectTrigger>
-                        <SelectContent>
-                          {doctors.map(d => <SelectItem key={d.id} value={d.id}>{lang === 'ar' ? d.name_ar : d.name_en}</SelectItem>)}
-                        </SelectContent>
+                        <SelectContent>{doctors.map(d => <SelectItem key={d.id} value={d.id}>{lang === 'ar' ? d.name_ar : d.name_en}</SelectItem>)}</SelectContent>
                       </Select>
                     </div>
-                    <div className="space-y-2"><Label>{t('refills')}</Label><Input value={prescForm.refills} onChange={e => setPrescForm({...prescForm, refills: e.target.value})} type="number" dir="ltr" min="0" /></div>
+                    <div className="space-y-2"><Label>{t('refills')}</Label><Input value={prescForm.refills} onChange={e => setPrescForm({...prescForm, refills: e.target.value})} type="number" min="0" dir="ltr" /></div>
                   </div>
                   <div className="space-y-2"><Label>{t('instructions')}</Label><Textarea value={prescForm.instructions} onChange={e => setPrescForm({...prescForm, instructions: e.target.value})} /></div>
                   <div className="flex gap-2 justify-end">
@@ -571,28 +536,20 @@ const PatientDetailsPage = () => {
           {prescriptions.length === 0 ? <p className="text-muted-foreground text-center py-8">{t('noData')}</p> : (
             <div className="space-y-3">
               {prescriptions.map(p => (
-                <Card key={p.id} className={p.is_active ? 'border-emerald-500/30' : 'opacity-60'}>
+                <Card key={p.id}>
                   <CardContent className="pt-4 space-y-2">
                     <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1">
-                      <Building2 className="w-3 h-3" /><span>{orgName(p.organizations)}</span>
-                      <span>•</span><span>{fmtDate(p.created_at)}</span>
+                      <Building2 className="w-3 h-3" /><span>{orgName(p.organizations)}</span><span>•</span><span>{fmtDate(p.created_at)}</span>
                     </div>
                     <div className="flex items-start justify-between">
                       <div>
-                        <p className="font-semibold text-base">{lang === 'ar' ? p.drug_name_ar : (p.drug_name_en || p.drug_name_ar)}</p>
-                        <div className="flex flex-wrap gap-2 mt-1">
-                          <Badge variant="outline">{p.dosage}</Badge>
-                          <Badge variant="outline">{t(p.frequency as any)}</Badge>
-                          <Badge variant="outline">{t(p.route as any)}</Badge>
-                          {p.duration && <Badge variant="outline">{p.duration}</Badge>}
-                        </div>
+                        <p className="font-medium flex items-center gap-2"><Pill className="w-4 h-4 text-primary" />{lang === 'ar' ? p.drug_name_ar : (p.drug_name_en || p.drug_name_ar)}</p>
+                        <p className="text-sm text-muted-foreground">{p.dosage} - {t(p.frequency as any)} - {t(p.route as any)}</p>
                       </div>
-                      <Badge className={p.is_active ? 'bg-emerald-500/10 text-emerald-600' : 'bg-muted text-muted-foreground'}>
-                        {p.is_active ? t('activePrescription') : t('inactivePrescription')}
-                      </Badge>
+                      <Badge className={p.is_active ? 'bg-emerald-500/10 text-emerald-600' : 'bg-muted text-muted-foreground'}>{p.is_active ? t('activePrescription') : t('inactivePrescription')}</Badge>
                     </div>
                     {p.doctors && <p className="text-sm text-muted-foreground">🩺 {lang === 'ar' ? p.doctors.name_ar : p.doctors.name_en}</p>}
-                    {p.quantity && <p className="text-sm"><span className="text-muted-foreground">{t('quantity')}:</span> {p.quantity}</p>}
+                    {p.duration && <p className="text-sm"><span className="text-muted-foreground">{t('duration')}:</span> {p.duration}</p>}
                     {p.instructions && <p className="text-sm"><span className="text-muted-foreground">{t('instructions')}:</span> {p.instructions}</p>}
                   </CardContent>
                 </Card>
@@ -601,16 +558,18 @@ const PatientDetailsPage = () => {
           )}
         </TabsContent>
 
-        {/* ===== LAB TAB ===== */}
+        {/* LAB */}
         <TabsContent value="lab" className="space-y-4">
           <div className="flex justify-end">
             <Dialog open={labOpen} onOpenChange={setLabOpen}>
               <DialogTrigger asChild><Button size="sm"><Plus className="w-4 h-4 me-1" />{t('addLabRequest')}</Button></DialogTrigger>
-              <DialogContent>
+              <DialogContent className="max-w-lg">
                 <DialogHeader><DialogTitle>{t('addLabRequest')}</DialogTitle></DialogHeader>
                 <form onSubmit={addLabRequest} className="space-y-4">
-                  <div className="space-y-2"><Label>{t('testName')} (AR) *</Label><Input value={labForm.test_name_ar} onChange={e => setLabForm({...labForm, test_name_ar: e.target.value})} required /></div>
-                  <div className="space-y-2"><Label>{t('testName')} (EN)</Label><Input value={labForm.test_name_en} onChange={e => setLabForm({...labForm, test_name_en: e.target.value})} dir="ltr" /></div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-2"><Label>{t('testName')} (AR) *</Label><Input value={labForm.test_name_ar} onChange={e => setLabForm({...labForm, test_name_ar: e.target.value})} required /></div>
+                    <div className="space-y-2"><Label>{t('testName')} (EN)</Label><Input value={labForm.test_name_en} onChange={e => setLabForm({...labForm, test_name_en: e.target.value})} dir="ltr" /></div>
+                  </div>
                   <div className="space-y-2"><Label>{t('notes')}</Label><Textarea value={labForm.notes} onChange={e => setLabForm({...labForm, notes: e.target.value})} /></div>
                   <div className="flex gap-2 justify-end">
                     <Button type="button" variant="outline" onClick={() => setLabOpen(false)}>{t('cancel')}</Button>
@@ -624,27 +583,22 @@ const PatientDetailsPage = () => {
             <div className="space-y-3">
               {labRequests.map(l => (
                 <Card key={l.id}>
-                  <CardContent className="pt-4">
-                    <div className="flex items-center gap-2 text-xs text-muted-foreground mb-2">
-                      <Building2 className="w-3 h-3" /><span>{orgName(l.organizations)}</span>
-                      <span>•</span><span>{fmtDate(l.created_at)}</span>
+                  <CardContent className="pt-4 space-y-2">
+                    <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1">
+                      <Building2 className="w-3 h-3" /><span>{orgName(l.organizations)}</span><span>•</span><span>{fmtDate(l.created_at)}</span>
                     </div>
                     <div className="flex items-start justify-between">
-                      <div>
-                        <p className="font-medium">{lang === 'ar' ? l.test_name_ar : (l.test_name_en || l.test_name_ar)}</p>
-                        {l.notes && <p className="text-sm text-muted-foreground">{l.notes}</p>}
-                        {l.results && <p className="text-sm mt-1"><span className="text-muted-foreground">{t('results')}:</span> {l.results}</p>}
-                      </div>
+                      <p className="font-medium">{lang === 'ar' ? l.test_name_ar : (l.test_name_en || l.test_name_ar)}</p>
                       <div className="flex items-center gap-2">
                         <Badge className={statusColors[l.status || 'pending']}>{t((l.status || 'pending') as any)}</Badge>
-                        <Select value={l.status || 'pending'} onValueChange={v => updateLabStatus(l.id, v)}>
-                          <SelectTrigger className="w-24 h-7 text-xs"><SelectValue /></SelectTrigger>
-                          <SelectContent>
-                            {['pending', 'in_progress', 'completed', 'cancelled'].map(s => <SelectItem key={s} value={s}>{t(s as any)}</SelectItem>)}
-                          </SelectContent>
+                        <Select value={l.status} onValueChange={v => updateLabStatus(l.id, v)}>
+                          <SelectTrigger className="h-7 w-auto text-xs"><SelectValue /></SelectTrigger>
+                          <SelectContent>{['pending', 'in_progress', 'completed', 'cancelled'].map(s => <SelectItem key={s} value={s}>{t(s as any)}</SelectItem>)}</SelectContent>
                         </Select>
                       </div>
                     </div>
+                    {l.notes && <p className="text-sm text-muted-foreground">{l.notes}</p>}
+                    {l.results && <p className="text-sm"><span className="text-muted-foreground">{t('results')}:</span> {l.results}</p>}
                   </CardContent>
                 </Card>
               ))}
@@ -652,16 +606,18 @@ const PatientDetailsPage = () => {
           )}
         </TabsContent>
 
-        {/* ===== RADIOLOGY TAB ===== */}
+        {/* RADIOLOGY */}
         <TabsContent value="radiology" className="space-y-4">
           <div className="flex justify-end">
             <Dialog open={radiologyOpen} onOpenChange={setRadiologyOpen}>
               <DialogTrigger asChild><Button size="sm"><Plus className="w-4 h-4 me-1" />{t('addRadiologyRequest')}</Button></DialogTrigger>
-              <DialogContent>
+              <DialogContent className="max-w-lg">
                 <DialogHeader><DialogTitle>{t('addRadiologyRequest')}</DialogTitle></DialogHeader>
                 <form onSubmit={addRadiologyRequest} className="space-y-4">
-                  <div className="space-y-2"><Label>{t('scanType')} (AR) *</Label><Input value={radioForm.scan_type_ar} onChange={e => setRadioForm({...radioForm, scan_type_ar: e.target.value})} required /></div>
-                  <div className="space-y-2"><Label>{t('scanType')} (EN)</Label><Input value={radioForm.scan_type_en} onChange={e => setRadioForm({...radioForm, scan_type_en: e.target.value})} dir="ltr" /></div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-2"><Label>{t('scanType')} (AR) *</Label><Input value={radioForm.scan_type_ar} onChange={e => setRadioForm({...radioForm, scan_type_ar: e.target.value})} required /></div>
+                    <div className="space-y-2"><Label>{t('scanType')} (EN)</Label><Input value={radioForm.scan_type_en} onChange={e => setRadioForm({...radioForm, scan_type_en: e.target.value})} dir="ltr" /></div>
+                  </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div className="space-y-2"><Label>{t('bodyPart')} (AR)</Label><Input value={radioForm.body_part_ar} onChange={e => setRadioForm({...radioForm, body_part_ar: e.target.value})} /></div>
                     <div className="space-y-2"><Label>{t('bodyPart')} (EN)</Label><Input value={radioForm.body_part_en} onChange={e => setRadioForm({...radioForm, body_part_en: e.target.value})} dir="ltr" /></div>
@@ -679,28 +635,25 @@ const PatientDetailsPage = () => {
             <div className="space-y-3">
               {radiologyRequests.map(r => (
                 <Card key={r.id}>
-                  <CardContent className="pt-4">
-                    <div className="flex items-center gap-2 text-xs text-muted-foreground mb-2">
-                      <Building2 className="w-3 h-3" /><span>{orgName(r.organizations)}</span>
-                      <span>•</span><span>{fmtDate(r.created_at)}</span>
+                  <CardContent className="pt-4 space-y-2">
+                    <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1">
+                      <Building2 className="w-3 h-3" /><span>{orgName(r.organizations)}</span><span>•</span><span>{fmtDate(r.created_at)}</span>
                     </div>
                     <div className="flex items-start justify-between">
                       <div>
                         <p className="font-medium">{lang === 'ar' ? r.scan_type_ar : (r.scan_type_en || r.scan_type_ar)}</p>
-                        {(r.body_part_ar || r.body_part_en) && <p className="text-sm text-muted-foreground">{t('bodyPart')}: {lang === 'ar' ? r.body_part_ar : (r.body_part_en || r.body_part_ar)}</p>}
-                        {r.notes && <p className="text-sm text-muted-foreground">{r.notes}</p>}
-                        {r.results && <p className="text-sm mt-1"><span className="text-muted-foreground">{t('results')}:</span> {r.results}</p>}
+                        {(r.body_part_ar || r.body_part_en) && <p className="text-xs text-muted-foreground">{t('bodyPart')}: {lang === 'ar' ? r.body_part_ar : (r.body_part_en || r.body_part_ar)}</p>}
                       </div>
                       <div className="flex items-center gap-2">
                         <Badge className={statusColors[r.status || 'pending']}>{t((r.status || 'pending') as any)}</Badge>
-                        <Select value={r.status || 'pending'} onValueChange={v => updateRadioStatus(r.id, v)}>
-                          <SelectTrigger className="w-24 h-7 text-xs"><SelectValue /></SelectTrigger>
-                          <SelectContent>
-                            {['pending', 'in_progress', 'completed', 'cancelled'].map(s => <SelectItem key={s} value={s}>{t(s as any)}</SelectItem>)}
-                          </SelectContent>
+                        <Select value={r.status} onValueChange={v => updateRadioStatus(r.id, v)}>
+                          <SelectTrigger className="h-7 w-auto text-xs"><SelectValue /></SelectTrigger>
+                          <SelectContent>{['pending', 'in_progress', 'completed', 'cancelled'].map(s => <SelectItem key={s} value={s}>{t(s as any)}</SelectItem>)}</SelectContent>
                         </Select>
                       </div>
                     </div>
+                    {r.notes && <p className="text-sm text-muted-foreground">{r.notes}</p>}
+                    {r.results && <p className="text-sm"><span className="text-muted-foreground">{t('results')}:</span> {r.results}</p>}
                   </CardContent>
                 </Card>
               ))}
