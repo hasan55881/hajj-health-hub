@@ -15,6 +15,7 @@ import PatientDetailsPage from "./pages/PatientDetailsPage";
 import DoctorsPage from "./pages/DoctorsPage";
 import PrescriptionsPage from "./pages/PrescriptionsPage";
 import NotificationsPage from "./pages/NotificationsPage";
+import ReferralsPage from "./pages/ReferralsPage";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -53,6 +54,7 @@ const App = () => (
                 <Route path="/patients/:id" element={<PatientDetailsPage />} />
                 <Route path="/doctors" element={<DoctorsPage />} />
                 <Route path="/prescriptions" element={<PrescriptionsPage />} />
+                <Route path="/referrals" element={<ReferralsPage />} />
                 <Route path="/notifications" element={<NotificationsPage />} />
               </Route>
               <Route path="*" element={<NotFound />} />

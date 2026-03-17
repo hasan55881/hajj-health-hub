@@ -586,6 +586,60 @@ export type Database = {
           },
         ]
       }
+      referrals: {
+        Row: {
+          created_at: string
+          from_organization_id: string
+          id: string
+          notes: string | null
+          patient_id: string
+          priority: string
+          reason_ar: string
+          reason_en: string | null
+          referred_by: string
+          responded_at: string | null
+          responded_by: string | null
+          response_notes: string | null
+          status: string
+          to_organization_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          from_organization_id: string
+          id?: string
+          notes?: string | null
+          patient_id: string
+          priority?: string
+          reason_ar: string
+          reason_en?: string | null
+          referred_by: string
+          responded_at?: string | null
+          responded_by?: string | null
+          response_notes?: string | null
+          status?: string
+          to_organization_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          from_organization_id?: string
+          id?: string
+          notes?: string | null
+          patient_id?: string
+          priority?: string
+          reason_ar?: string
+          reason_en?: string | null
+          referred_by?: string
+          responded_at?: string | null
+          responded_by?: string | null
+          response_notes?: string | null
+          status?: string
+          to_organization_id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           id: string
