@@ -700,6 +700,77 @@ const PatientDetailsPage = () => {
             </div>
           )}
         </TabsContent>
+
+        {/* REFERRALS */}
+        <TabsContent value="referrals" className="space-y-4">
+          <div className="flex justify-between items-center">
+            <p className="text-sm text-muted-foreground">{t('referralSubtitle')}</p>
+            {organizationId && (
+              <Dialog open={referralOpen} onOpenChange={setReferralOpen}>
+                <DialogTrigger asChild><Button size="sm"><ArrowRightLeft className="w-4 h-4 me-1" />{t('addReferral')}</Button></DialogTrigger>
+                <DialogContent className="max-w-lg">
+                  <DialogHeader><DialogTitle>{t('addReferral')}</DialogTitle></DialogHeader>
+                  <form onSubmit={addReferral} className="space-y-4">
+                    <div className="space-y-2">
+                      <Label>{t('referTo')} *</Label>
+                      <Select value={referralForm.to_organization_id} onValueChange={v => setReferralForm({...referralForm, to_organization_id: v})}>
+                        <SelectTrigger><SelectValue placeholder={t('selectOrganization')} /></SelectTrigger>
+                        <SelectContent>{organizations.map((o: any) => <SelectItem key={o.id} value={o.id}>{lang === 'ar' ? o.name_ar : o.name_en}</SelectItem>)}</SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label>{t('priority')}</Label>
+                      <Select value={referralForm.priority} onValueChange={v => setReferralForm({...referralForm, priority: v})}>
+                        <SelectTrigger><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="routine">{t('routine')}</SelectItem>
+                          <SelectItem value="urgent">{t('urgent')}</SelectItem>
+                          <SelectItem value="emergency">{t('emergency')}</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2"><Label>{t('referralReason')} (AR) *</Label><Textarea value={referralForm.reason_ar} onChange={e => setReferralForm({...referralForm, reason_ar: e.target.value})} required /></div>
+                    <div className="space-y-2"><Label>{t('referralReason')} (EN)</Label><Textarea value={referralForm.reason_en} onChange={e => setReferralForm({...referralForm, reason_en: e.target.value})} dir="ltr" /></div>
+                    <div className="space-y-2"><Label>{t('notes')}</Label><Textarea value={referralForm.notes} onChange={e => setReferralForm({...referralForm, notes: e.target.value})} /></div>
+                    <div className="flex gap-2 justify-end">
+                      <Button type="button" variant="outline" onClick={() => setReferralOpen(false)}>{t('cancel')}</Button>
+                      <Button type="submit">{t('save')}</Button>
+                    </div>
+                  </form>
+                </DialogContent>
+              </Dialog>
+            )}
+          </div>
+          {referrals.length === 0 ? <p className="text-muted-foreground text-center py-8">{t('noData')}</p> : (
+            <div className="space-y-3">
+              {referrals.map((r: any) => {
+                const priorityColors: Record<string, string> = { routine: 'bg-muted text-muted-foreground', urgent: 'bg-amber-500/10 text-amber-600', emergency: 'bg-destructive/10 text-destructive' };
+                const statusIcons: Record<string, string> = { pending: '⏳', accepted: '✅', rejected: '❌' };
+                return (
+                  <Card key={r.id} className={r.status === 'pending' ? 'border-amber-300/50' : ''}>
+                    <CardContent className="pt-4 space-y-2">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2 text-sm">
+                          <Building2 className="w-4 h-4 text-muted-foreground" />
+                          <span>{orgName(r.from_org)}</span>
+                          <ArrowRightLeft className="w-4 h-4 text-muted-foreground" />
+                          <span className="font-medium">{orgName(r.to_org)}</span>
+                        </div>
+                        <div className="flex gap-1">
+                          <Badge className={priorityColors[r.priority]}>{t(r.priority as any)}</Badge>
+                          <Badge variant="outline">{statusIcons[r.status]} {t(r.status === 'accepted' ? 'referralAccepted' : r.status === 'rejected' ? 'referralRejected' : 'pending' as any)}</Badge>
+                        </div>
+                      </div>
+                      <p className="text-sm">{lang === 'ar' ? r.reason_ar : (r.reason_en || r.reason_ar)}</p>
+                      {r.response_notes && <p className="text-sm text-muted-foreground">{t('responseNotes')}: {r.response_notes}</p>}
+                      <p className="text-xs text-muted-foreground">{fmtDate(r.created_at)}</p>
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
+          )}
+        </TabsContent>
       </Tabs>
     </div>
   );
