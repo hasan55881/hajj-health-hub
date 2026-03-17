@@ -51,6 +51,7 @@ const PatientDetailsPage = () => {
   const [prescForm, setPrescForm] = useState({ drug_name_ar: '', drug_name_en: '', dosage: '', frequency: 'onceDaily', duration: '', route: 'oral', quantity: '', refills: '0', instructions: '', doctor_id: '', diagnosis_id: '' });
   const [labForm, setLabForm] = useState({ test_name_ar: '', test_name_en: '', notes: '' });
   const [radioForm, setRadioForm] = useState({ scan_type_ar: '', scan_type_en: '', body_part_ar: '', body_part_en: '', notes: '' });
+  const [referralForm, setReferralForm] = useState({ to_organization_id: '', reason_ar: '', reason_en: '', priority: 'routine', notes: '' });
 
   useEffect(() => { if (id) fetchAll(); }, [id]);
 
