@@ -471,6 +471,24 @@ export const translations = {
     activeCases: 'Active Cases',
     ageGroup: 'Age Group',
     count: 'Count',
+
+    // Referrals
+    referrals: 'Referrals',
+    referralSubtitle: 'Manage patient referrals between organizations',
+    addReferral: 'Refer Patient',
+    referralReason: 'Referral Reason',
+    referTo: 'Refer to',
+    referFrom: 'Referred from',
+    priority: 'Priority',
+    routine: 'Routine',
+    urgent: 'Urgent',
+    referralAccepted: 'Accepted',
+    referralRejected: 'Rejected',
+    sentReferrals: 'Sent Referrals',
+    receivedReferrals: 'Received Referrals',
+    responseNotes: 'Response Notes',
+    referralSent: 'Referral sent',
+    selectOrganization: 'Select Organization',
   },
 } as const;
 
