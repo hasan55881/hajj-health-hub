@@ -34,6 +34,8 @@ const PatientDetailsPage = () => {
   const [labRequests, setLabRequests] = useState<any[]>([]);
   const [radiologyRequests, setRadiologyRequests] = useState<any[]>([]);
   const [doctors, setDoctors] = useState<any[]>([]);
+  const [organizations, setOrganizations] = useState<any[]>([]);
+  const [referrals, setReferrals] = useState<any[]>([]);
 
   const [visitOpen, setVisitOpen] = useState(false);
   const [vitalsOpen, setVitalsOpen] = useState(false);
