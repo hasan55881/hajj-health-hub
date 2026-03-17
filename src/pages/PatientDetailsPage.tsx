@@ -56,7 +56,7 @@ const PatientDetailsPage = () => {
   useEffect(() => { if (id) fetchAll(); }, [id]);
 
   const fetchAll = async () => {
-    const [patientRes, visitsRes, vitalsRes, diagRes, prescRes, labRes, radioRes, doctorsRes] = await Promise.all([
+    const [patientRes, visitsRes, vitalsRes, diagRes, prescRes, labRes, radioRes, doctorsRes, orgsRes, referralsRes] = await Promise.all([
       supabase.from('patients').select('*, organizations(name_ar, name_en)').eq('id', id!).single(),
       supabase.from('visits').select('*, organizations(name_ar, name_en), doctors(name_ar, name_en, specialty_ar, specialty_en)').eq('patient_id', id!).order('created_at', { ascending: false }),
       supabase.from('vital_signs').select('*, organizations:organization_id(name_ar, name_en)').eq('patient_id', id!).order('created_at', { ascending: false }),
@@ -65,6 +65,8 @@ const PatientDetailsPage = () => {
       supabase.from('lab_requests').select('*, organizations:organization_id(name_ar, name_en)').eq('patient_id', id!).order('created_at', { ascending: false }),
       supabase.from('radiology_requests').select('*, organizations:organization_id(name_ar, name_en)').eq('patient_id', id!).order('created_at', { ascending: false }),
       supabase.from('doctors').select('*').eq('is_active', true),
+      supabase.from('organizations').select('*').eq('is_active', true),
+      supabase.from('referrals').select('*, from_org:organizations!from_organization_id(name_ar, name_en), to_org:organizations!to_organization_id(name_ar, name_en)' as any).eq('patient_id', id!).order('created_at', { ascending: false }),
     ]);
     setPatient(patientRes.data);
     setVisits(visitsRes.data || []);
@@ -74,6 +76,8 @@ const PatientDetailsPage = () => {
     setLabRequests(labRes.data || []);
     setRadiologyRequests(radioRes.data || []);
     setDoctors(doctorsRes.data || []);
+    setOrganizations((orgsRes.data || []).filter((o: any) => o.id !== organizationId));
+    setReferrals(referralsRes.data || []);
   };
 
   const toggleCaseCompleted = async () => {
