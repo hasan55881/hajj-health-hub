@@ -185,6 +185,37 @@ const PatientDetailsPage = () => {
   const updateLabStatus = async (labId: string, status: string) => { await supabase.from('lab_requests').update({ status: status as any }).eq('id', labId); fetchAll(); };
   const updateRadioStatus = async (radioId: string, status: string) => { await supabase.from('radiology_requests').update({ status: status as any }).eq('id', radioId); fetchAll(); };
 
+  const addReferral = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user || !organizationId) return;
+    const { error } = await supabase.from('referrals').insert({
+      patient_id: id!, from_organization_id: organizationId,
+      to_organization_id: referralForm.to_organization_id,
+      referred_by: user.id, reason_ar: referralForm.reason_ar,
+      reason_en: referralForm.reason_en || null,
+      priority: referralForm.priority, notes: referralForm.notes || null,
+    } as any);
+    if (error) { toast({ title: 'Error', description: error.message, variant: 'destructive' }); return; }
+
+    // Send notification to the receiving org
+    const toOrg = organizations.find((o: any) => o.id === referralForm.to_organization_id);
+    await supabase.from('notifications').insert({
+      title_ar: 'تحويل مريض جديد',
+      title_en: 'New Patient Referral',
+      message_ar: `تم تحويل المريض ${patient?.full_name} إلى جهتكم. سبب التحويل: ${referralForm.reason_ar}`,
+      message_en: `Patient ${patient?.full_name} has been referred to your organization. Reason: ${referralForm.reason_en || referralForm.reason_ar}`,
+      type: 'referral' as any,
+      recipient_organization_id: referralForm.to_organization_id,
+      sender_organization_id: organizationId,
+      patient_id: id!,
+    });
+
+    toast({ title: t('referralSent') });
+    setReferralOpen(false);
+    setReferralForm({ to_organization_id: '', reason_ar: '', reason_en: '', priority: 'routine', notes: '' });
+    fetchAll();
+  };
+
   if (!patient) return <div className="flex items-center justify-center h-64 text-muted-foreground">{t('loading')}</div>;
 
   const BackIcon = isRTL ? ArrowRight : ArrowLeft;
