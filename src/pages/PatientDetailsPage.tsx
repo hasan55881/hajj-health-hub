@@ -43,6 +43,7 @@ const PatientDetailsPage = () => {
   const [prescriptionOpen, setPrescriptionOpen] = useState(false);
   const [labOpen, setLabOpen] = useState(false);
   const [radiologyOpen, setRadiologyOpen] = useState(false);
+  const [referralOpen, setReferralOpen] = useState(false);
 
   const [visitForm, setVisitForm] = useState({ visit_type: 'outpatient', chief_complaint_ar: '', chief_complaint_en: '', visit_notes: '', doctor_id: '' });
   const [vitalsForm, setVitalsForm] = useState({ temperature: '', bp_sys: '', bp_dia: '', heart_rate: '', respiratory_rate: '', oxygen: '', weight: '', height: '', notes: '' });
