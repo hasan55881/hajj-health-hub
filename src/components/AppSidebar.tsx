@@ -23,6 +23,7 @@ const AppSidebar = () => {
     { path: '/patients', icon: Users, label: t('patients') },
     { path: '/doctors', icon: Stethoscope, label: t('doctors') },
     { path: '/prescriptions', icon: Pill, label: t('prescriptions') },
+    { path: '/referrals', icon: ArrowRightLeft, label: t('referrals') },
     { path: '/notifications', icon: Bell, label: t('notifications') },
   ];
 
