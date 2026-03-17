@@ -11,7 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { ArrowRight, ArrowLeft, Plus, HeartPulse, Stethoscope, FlaskConical, ScanLine, Pill, CalendarCheck, Building2, Clock, CheckCircle, CircleCheck, CircleX, ArrowRightLeft } from 'lucide-react';
+import { ArrowRight, ArrowLeft, Plus, HeartPulse, Stethoscope, FlaskConical, ScanLine, Pill, CalendarCheck, Building2, Clock, CheckCircle, CircleCheck, CircleX } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
 import SearchableCombobox from '@/components/SearchableCombobox';
@@ -34,8 +34,6 @@ const PatientDetailsPage = () => {
   const [labRequests, setLabRequests] = useState<any[]>([]);
   const [radiologyRequests, setRadiologyRequests] = useState<any[]>([]);
   const [doctors, setDoctors] = useState<any[]>([]);
-  const [organizations, setOrganizations] = useState<any[]>([]);
-  const [referrals, setReferrals] = useState<any[]>([]);
 
   const [visitOpen, setVisitOpen] = useState(false);
   const [vitalsOpen, setVitalsOpen] = useState(false);
@@ -43,7 +41,6 @@ const PatientDetailsPage = () => {
   const [prescriptionOpen, setPrescriptionOpen] = useState(false);
   const [labOpen, setLabOpen] = useState(false);
   const [radiologyOpen, setRadiologyOpen] = useState(false);
-  const [referralOpen, setReferralOpen] = useState(false);
 
   const [visitForm, setVisitForm] = useState({ visit_type: 'outpatient', chief_complaint_ar: '', chief_complaint_en: '', visit_notes: '', doctor_id: '' });
   const [vitalsForm, setVitalsForm] = useState({ temperature: '', bp_sys: '', bp_dia: '', heart_rate: '', respiratory_rate: '', oxygen: '', weight: '', height: '', notes: '' });
@@ -51,12 +48,11 @@ const PatientDetailsPage = () => {
   const [prescForm, setPrescForm] = useState({ drug_name_ar: '', drug_name_en: '', dosage: '', frequency: 'onceDaily', duration: '', route: 'oral', quantity: '', refills: '0', instructions: '', doctor_id: '', diagnosis_id: '' });
   const [labForm, setLabForm] = useState({ test_name_ar: '', test_name_en: '', notes: '' });
   const [radioForm, setRadioForm] = useState({ scan_type_ar: '', scan_type_en: '', body_part_ar: '', body_part_en: '', notes: '' });
-  const [referralForm, setReferralForm] = useState({ to_organization_id: '', reason_ar: '', reason_en: '', priority: 'routine', notes: '' });
 
   useEffect(() => { if (id) fetchAll(); }, [id]);
 
   const fetchAll = async () => {
-    const [patientRes, visitsRes, vitalsRes, diagRes, prescRes, labRes, radioRes, doctorsRes, orgsRes, referralsRes] = await Promise.all([
+    const [patientRes, visitsRes, vitalsRes, diagRes, prescRes, labRes, radioRes, doctorsRes] = await Promise.all([
       supabase.from('patients').select('*, organizations(name_ar, name_en)').eq('id', id!).single(),
       supabase.from('visits').select('*, organizations(name_ar, name_en), doctors(name_ar, name_en, specialty_ar, specialty_en)').eq('patient_id', id!).order('created_at', { ascending: false }),
       supabase.from('vital_signs').select('*, organizations:organization_id(name_ar, name_en)').eq('patient_id', id!).order('created_at', { ascending: false }),
@@ -65,8 +61,6 @@ const PatientDetailsPage = () => {
       supabase.from('lab_requests').select('*, organizations:organization_id(name_ar, name_en)').eq('patient_id', id!).order('created_at', { ascending: false }),
       supabase.from('radiology_requests').select('*, organizations:organization_id(name_ar, name_en)').eq('patient_id', id!).order('created_at', { ascending: false }),
       supabase.from('doctors').select('*').eq('is_active', true),
-      supabase.from('organizations').select('*').eq('is_active', true),
-      supabase.from('referrals').select('*, from_org:organizations!from_organization_id(name_ar, name_en), to_org:organizations!to_organization_id(name_ar, name_en)' as any).eq('patient_id', id!).order('created_at', { ascending: false }),
     ]);
     setPatient(patientRes.data);
     setVisits(visitsRes.data || []);
@@ -76,8 +70,6 @@ const PatientDetailsPage = () => {
     setLabRequests(labRes.data || []);
     setRadiologyRequests(radioRes.data || []);
     setDoctors(doctorsRes.data || []);
-    setOrganizations((orgsRes.data || []).filter((o: any) => o.id !== organizationId));
-    setReferrals(referralsRes.data || []);
   };
 
   const toggleCaseCompleted = async () => {
@@ -185,37 +177,6 @@ const PatientDetailsPage = () => {
   const updateLabStatus = async (labId: string, status: string) => { await supabase.from('lab_requests').update({ status: status as any }).eq('id', labId); fetchAll(); };
   const updateRadioStatus = async (radioId: string, status: string) => { await supabase.from('radiology_requests').update({ status: status as any }).eq('id', radioId); fetchAll(); };
 
-  const addReferral = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!user || !organizationId) return;
-    const { error } = await supabase.from('referrals').insert({
-      patient_id: id!, from_organization_id: organizationId,
-      to_organization_id: referralForm.to_organization_id,
-      referred_by: user.id, reason_ar: referralForm.reason_ar,
-      reason_en: referralForm.reason_en || null,
-      priority: referralForm.priority, notes: referralForm.notes || null,
-    } as any);
-    if (error) { toast({ title: 'Error', description: error.message, variant: 'destructive' }); return; }
-
-    // Send notification to the receiving org
-    const toOrg = organizations.find((o: any) => o.id === referralForm.to_organization_id);
-    await supabase.from('notifications').insert({
-      title_ar: 'تحويل مريض جديد',
-      title_en: 'New Patient Referral',
-      message_ar: `تم تحويل المريض ${patient?.full_name} إلى جهتكم. سبب التحويل: ${referralForm.reason_ar}`,
-      message_en: `Patient ${patient?.full_name} has been referred to your organization. Reason: ${referralForm.reason_en || referralForm.reason_ar}`,
-      type: 'referral' as any,
-      recipient_organization_id: referralForm.to_organization_id,
-      sender_organization_id: organizationId,
-      patient_id: id!,
-    });
-
-    toast({ title: t('referralSent') });
-    setReferralOpen(false);
-    setReferralForm({ to_organization_id: '', reason_ar: '', reason_en: '', priority: 'routine', notes: '' });
-    fetchAll();
-  };
-
   if (!patient) return <div className="flex items-center justify-center h-64 text-muted-foreground">{t('loading')}</div>;
 
   const BackIcon = isRTL ? ArrowRight : ArrowLeft;
@@ -294,7 +255,6 @@ const PatientDetailsPage = () => {
           <TabsTrigger value="prescriptions" className="gap-1"><Pill className="w-4 h-4" />{t('prescriptions')}</TabsTrigger>
           <TabsTrigger value="lab" className="gap-1"><FlaskConical className="w-4 h-4" />{t('labRequests')}</TabsTrigger>
           <TabsTrigger value="radiology" className="gap-1"><ScanLine className="w-4 h-4" />{t('radiologyRequests')}</TabsTrigger>
-          <TabsTrigger value="referrals" className="gap-1"><ArrowRightLeft className="w-4 h-4" />{t('referrals')} ({referrals.length})</TabsTrigger>
         </TabsList>
 
         {/* VISITS */}
@@ -697,77 +657,6 @@ const PatientDetailsPage = () => {
                   </CardContent>
                 </Card>
               ))}
-            </div>
-          )}
-        </TabsContent>
-
-        {/* REFERRALS */}
-        <TabsContent value="referrals" className="space-y-4">
-          <div className="flex justify-between items-center">
-            <p className="text-sm text-muted-foreground">{t('referralSubtitle')}</p>
-            {organizationId && (
-              <Dialog open={referralOpen} onOpenChange={setReferralOpen}>
-                <DialogTrigger asChild><Button size="sm"><ArrowRightLeft className="w-4 h-4 me-1" />{t('addReferral')}</Button></DialogTrigger>
-                <DialogContent className="max-w-lg">
-                  <DialogHeader><DialogTitle>{t('addReferral')}</DialogTitle></DialogHeader>
-                  <form onSubmit={addReferral} className="space-y-4">
-                    <div className="space-y-2">
-                      <Label>{t('referTo')} *</Label>
-                      <Select value={referralForm.to_organization_id} onValueChange={v => setReferralForm({...referralForm, to_organization_id: v})}>
-                        <SelectTrigger><SelectValue placeholder={t('selectOrganization')} /></SelectTrigger>
-                        <SelectContent>{organizations.map((o: any) => <SelectItem key={o.id} value={o.id}>{lang === 'ar' ? o.name_ar : o.name_en}</SelectItem>)}</SelectContent>
-                      </Select>
-                    </div>
-                    <div className="space-y-2">
-                      <Label>{t('priority')}</Label>
-                      <Select value={referralForm.priority} onValueChange={v => setReferralForm({...referralForm, priority: v})}>
-                        <SelectTrigger><SelectValue /></SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="routine">{t('routine')}</SelectItem>
-                          <SelectItem value="urgent">{t('urgent')}</SelectItem>
-                          <SelectItem value="emergency">{t('emergency')}</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div className="space-y-2"><Label>{t('referralReason')} (AR) *</Label><Textarea value={referralForm.reason_ar} onChange={e => setReferralForm({...referralForm, reason_ar: e.target.value})} required /></div>
-                    <div className="space-y-2"><Label>{t('referralReason')} (EN)</Label><Textarea value={referralForm.reason_en} onChange={e => setReferralForm({...referralForm, reason_en: e.target.value})} dir="ltr" /></div>
-                    <div className="space-y-2"><Label>{t('notes')}</Label><Textarea value={referralForm.notes} onChange={e => setReferralForm({...referralForm, notes: e.target.value})} /></div>
-                    <div className="flex gap-2 justify-end">
-                      <Button type="button" variant="outline" onClick={() => setReferralOpen(false)}>{t('cancel')}</Button>
-                      <Button type="submit">{t('save')}</Button>
-                    </div>
-                  </form>
-                </DialogContent>
-              </Dialog>
-            )}
-          </div>
-          {referrals.length === 0 ? <p className="text-muted-foreground text-center py-8">{t('noData')}</p> : (
-            <div className="space-y-3">
-              {referrals.map((r: any) => {
-                const priorityColors: Record<string, string> = { routine: 'bg-muted text-muted-foreground', urgent: 'bg-amber-500/10 text-amber-600', emergency: 'bg-destructive/10 text-destructive' };
-                const statusIcons: Record<string, string> = { pending: '⏳', accepted: '✅', rejected: '❌' };
-                return (
-                  <Card key={r.id} className={r.status === 'pending' ? 'border-amber-300/50' : ''}>
-                    <CardContent className="pt-4 space-y-2">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2 text-sm">
-                          <Building2 className="w-4 h-4 text-muted-foreground" />
-                          <span>{orgName(r.from_org)}</span>
-                          <ArrowRightLeft className="w-4 h-4 text-muted-foreground" />
-                          <span className="font-medium">{orgName(r.to_org)}</span>
-                        </div>
-                        <div className="flex gap-1">
-                          <Badge className={priorityColors[r.priority]}>{t(r.priority as any)}</Badge>
-                          <Badge variant="outline">{statusIcons[r.status]} {t(r.status === 'accepted' ? 'referralAccepted' : r.status === 'rejected' ? 'referralRejected' : 'pending' as any)}</Badge>
-                        </div>
-                      </div>
-                      <p className="text-sm">{lang === 'ar' ? r.reason_ar : (r.reason_en || r.reason_ar)}</p>
-                      {r.response_notes && <p className="text-sm text-muted-foreground">{t('responseNotes')}: {r.response_notes}</p>}
-                      <p className="text-xs text-muted-foreground">{fmtDate(r.created_at)}</p>
-                    </CardContent>
-                  </Card>
-                );
-              })}
             </div>
           )}
         </TabsContent>
