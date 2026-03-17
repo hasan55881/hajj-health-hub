@@ -4,7 +4,7 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { NavLink, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard, Users, Building2, UserPlus, Stethoscope,
-  Bell, LogOut, Globe, HeartPulse, Pill
+  Bell, LogOut, Globe, HeartPulse, Pill, ArrowRightLeft
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
