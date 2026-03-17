@@ -294,6 +294,7 @@ const PatientDetailsPage = () => {
           <TabsTrigger value="prescriptions" className="gap-1"><Pill className="w-4 h-4" />{t('prescriptions')}</TabsTrigger>
           <TabsTrigger value="lab" className="gap-1"><FlaskConical className="w-4 h-4" />{t('labRequests')}</TabsTrigger>
           <TabsTrigger value="radiology" className="gap-1"><ScanLine className="w-4 h-4" />{t('radiologyRequests')}</TabsTrigger>
+          <TabsTrigger value="referrals" className="gap-1"><ArrowRightLeft className="w-4 h-4" />{t('referrals')} ({referrals.length})</TabsTrigger>
         </TabsList>
 
         {/* VISITS */}
