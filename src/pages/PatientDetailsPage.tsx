@@ -11,7 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { ArrowRight, ArrowLeft, Plus, HeartPulse, Stethoscope, FlaskConical, ScanLine, Pill, CalendarCheck, Building2, Clock, CheckCircle, CircleCheck, CircleX } from 'lucide-react';
+import { ArrowRight, ArrowLeft, Plus, HeartPulse, Stethoscope, FlaskConical, ScanLine, Pill, CalendarCheck, Building2, Clock, CheckCircle, CircleCheck, CircleX, ArrowRightLeft } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
 import SearchableCombobox from '@/components/SearchableCombobox';
