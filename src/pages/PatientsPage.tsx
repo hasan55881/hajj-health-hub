@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent } from '@/components/ui/card';
-import { Plus, Search, Eye, CheckCircle } from 'lucide-react';
+import { Plus, Search, Eye, CheckCircle, AlertCircle, UserCheck } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useNavigate } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
@@ -27,6 +27,11 @@ const PatientsPage = () => {
     allergies: '', chronic_diseases: '',
   });
 
+  // Patient search before registration
+  const [existingPatient, setExistingPatient] = useState<any>(null);
+  const [searchingPatient, setSearchingPatient] = useState(false);
+  const [searchChecked, setSearchChecked] = useState(false);
+
   useEffect(() => { fetchPatients(); }, []);
 
   const fetchPatients = async () => {
@@ -36,6 +41,31 @@ const PatientsPage = () => {
     }
     const { data } = await query;
     setPatients(data || []);
+  };
+
+  // Search for existing patient by passport or nusk number
+  const searchExistingPatient = async () => {
+    if (!form.passport_number && !form.nusk_number) {
+      toast({ title: lang === 'ar' ? 'تنبيه' : 'Warning', description: lang === 'ar' ? 'أدخل رقم الجواز أو رقم النسك للبحث' : 'Enter passport or nusk number to search', variant: 'destructive' });
+      return;
+    }
+    setSearchingPatient(true);
+    setExistingPatient(null);
+
+    let query = supabase.from('patients').select('*, organizations(name_ar, name_en)');
+    if (form.passport_number) {
+      query = query.eq('passport_number', form.passport_number);
+    } else {
+      query = query.eq('nusk_number', form.nusk_number);
+    }
+
+    const { data } = await query;
+    setSearchingPatient(false);
+    setSearchChecked(true);
+
+    if (data && data.length > 0) {
+      setExistingPatient(data[0]);
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -56,9 +86,15 @@ const PatientsPage = () => {
     } else {
       toast({ title: lang === 'ar' ? 'تم تسجيل المريض بنجاح' : 'Patient registered' });
       setOpen(false);
-      setForm({ full_name: '', passport_number: '', nusk_number: '', nationality: '', age: '', gender: '', phone: '', blood_type: '', allergies: '', chronic_diseases: '' });
+      resetForm();
       fetchPatients();
     }
+  };
+
+  const resetForm = () => {
+    setForm({ full_name: '', passport_number: '', nusk_number: '', nationality: '', age: '', gender: '', phone: '', blood_type: '', allergies: '', chronic_diseases: '' });
+    setExistingPatient(null);
+    setSearchChecked(false);
   };
 
   const filtered = patients.filter(p =>
@@ -80,45 +116,96 @@ const PatientsPage = () => {
             <Input placeholder={t('search')} value={searchTerm} onChange={e => setSearchTerm(e.target.value)} className="ps-9 w-64" />
           </div>
           {organizationId && (
-            <Dialog open={open} onOpenChange={setOpen}>
+            <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) resetForm(); }}>
               <DialogTrigger asChild>
                 <Button><Plus className="w-4 h-4 me-2" />{t('addPatient')}</Button>
               </DialogTrigger>
               <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
                 <DialogHeader><DialogTitle>{t('addPatient')}</DialogTitle></DialogHeader>
-                <form onSubmit={handleSubmit} className="space-y-4">
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-2"><Label>{t('patientName')} *</Label><Input value={form.full_name} onChange={e => setForm({...form, full_name: e.target.value})} required /></div>
-                    <div className="space-y-2"><Label>{t('passportNumber')} *</Label><Input value={form.passport_number} onChange={e => setForm({...form, passport_number: e.target.value})} required dir="ltr" /></div>
-                    <div className="space-y-2"><Label>{t('nuskNumber')} *</Label><Input value={form.nusk_number} onChange={e => setForm({...form, nusk_number: e.target.value})} required dir="ltr" /></div>
-                    <div className="space-y-2"><Label>{t('nationality')} *</Label><Input value={form.nationality} onChange={e => setForm({...form, nationality: e.target.value})} required /></div>
-                    <div className="space-y-2"><Label>{t('age')} *</Label><Input type="number" value={form.age} onChange={e => setForm({...form, age: e.target.value})} required dir="ltr" min="0" max="150" /></div>
-                    <div className="space-y-2">
-                      <Label>{t('gender')} *</Label>
-                      <Select value={form.gender} onValueChange={v => setForm({...form, gender: v as 'male' | 'female'})}>
-                        <SelectTrigger><SelectValue /></SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="male">{t('male')}</SelectItem>
-                          <SelectItem value="female">{t('female')}</SelectItem>
-                        </SelectContent>
-                      </Select>
+
+                {/* Step 1: Search existing patient */}
+                <div className="rounded-lg border border-dashed border-primary/40 bg-primary/5 p-4 space-y-3">
+                  <div className="flex items-center gap-2 text-sm font-medium text-primary">
+                    <Search className="w-4 h-4" />
+                    {lang === 'ar' ? 'ابحث أولاً عن المريض (ممكن يكون مسجل في مستشفى آخر)' : 'Search first (patient may already exist in another hospital)'}
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1">
+                      <Label className="text-xs">{t('passportNumber')}</Label>
+                      <Input value={form.passport_number} onChange={e => { setForm({...form, passport_number: e.target.value}); setSearchChecked(false); setExistingPatient(null); }} dir="ltr" placeholder="e.g. A12345678" />
                     </div>
-                    <div className="space-y-2"><Label>{t('phone')}</Label><Input value={form.phone} onChange={e => setForm({...form, phone: e.target.value})} dir="ltr" /></div>
-                    <div className="space-y-2">
-                      <Label>{t('bloodType')}</Label>
-                      <Select value={form.blood_type} onValueChange={v => setForm({...form, blood_type: v})}>
-                        <SelectTrigger><SelectValue /></SelectTrigger>
-                        <SelectContent>{['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'].map(bt => <SelectItem key={bt} value={bt}>{bt}</SelectItem>)}</SelectContent>
-                      </Select>
+                    <div className="space-y-1">
+                      <Label className="text-xs">{t('nuskNumber')}</Label>
+                      <Input value={form.nusk_number} onChange={e => { setForm({...form, nusk_number: e.target.value}); setSearchChecked(false); setExistingPatient(null); }} dir="ltr" placeholder="e.g. 987654" />
                     </div>
                   </div>
-                  <div className="space-y-2"><Label>{t('allergies')}</Label><Input value={form.allergies} onChange={e => setForm({...form, allergies: e.target.value})} /></div>
-                  <div className="space-y-2"><Label>{t('chronicDiseases')}</Label><Input value={form.chronic_diseases} onChange={e => setForm({...form, chronic_diseases: e.target.value})} /></div>
-                  <div className="flex gap-2 justify-end">
-                    <Button type="button" variant="outline" onClick={() => setOpen(false)}>{t('cancel')}</Button>
-                    <Button type="submit">{t('save')}</Button>
-                  </div>
-                </form>
+                  <Button type="button" variant="outline" size="sm" onClick={searchExistingPatient} disabled={searchingPatient} className="w-full">
+                    <Search className="w-4 h-4 me-2" />
+                    {searchingPatient ? (lang === 'ar' ? 'جاري البحث...' : 'Searching...') : (lang === 'ar' ? 'بحث عن المريض' : 'Search Patient')}
+                  </Button>
+
+                  {/* Found existing patient */}
+                  {existingPatient && (
+                    <div className="rounded-md border bg-amber-500/10 border-amber-500/30 p-3 space-y-2">
+                      <div className="flex items-center gap-2 text-amber-700 font-medium text-sm">
+                        <AlertCircle className="w-4 h-4" />
+                        {lang === 'ar' ? 'المريض مسجل مسبقاً!' : 'Patient already registered!'}
+                      </div>
+                      <div className="text-sm space-y-1">
+                        <p><strong>{t('patientName')}:</strong> {existingPatient.full_name}</p>
+                        <p><strong>{t('nationality')}:</strong> {existingPatient.nationality}</p>
+                        <p><strong>{t('registeredAt')}:</strong> {existingPatient.organizations ? (lang === 'ar' ? existingPatient.organizations.name_ar : existingPatient.organizations.name_en) : '-'}</p>
+                      </div>
+                      <Button size="sm" className="w-full gap-2" onClick={() => { setOpen(false); navigate(`/patients/${existingPatient.id}`); }}>
+                        <UserCheck className="w-4 h-4" />
+                        {lang === 'ar' ? 'فتح ملف المريض الموحد' : 'Open Unified Patient File'}
+                      </Button>
+                    </div>
+                  )}
+
+                  {/* Not found - can proceed */}
+                  {searchChecked && !existingPatient && (
+                    <div className="rounded-md border bg-emerald-500/10 border-emerald-500/30 p-2 flex items-center gap-2 text-emerald-700 text-sm">
+                      <CheckCircle className="w-4 h-4" />
+                      {lang === 'ar' ? 'المريض غير مسجل. يمكنك تسجيله الآن.' : 'Patient not found. You can register now.'}
+                    </div>
+                  )}
+                </div>
+
+                {/* Step 2: Registration form (only if searched and not found) */}
+                {searchChecked && !existingPatient && (
+                  <form onSubmit={handleSubmit} className="space-y-4">
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-2"><Label>{t('patientName')} *</Label><Input value={form.full_name} onChange={e => setForm({...form, full_name: e.target.value})} required /></div>
+                      <div className="space-y-2"><Label>{t('nationality')} *</Label><Input value={form.nationality} onChange={e => setForm({...form, nationality: e.target.value})} required /></div>
+                      <div className="space-y-2"><Label>{t('age')} *</Label><Input type="number" value={form.age} onChange={e => setForm({...form, age: e.target.value})} required dir="ltr" min="0" max="150" /></div>
+                      <div className="space-y-2">
+                        <Label>{t('gender')} *</Label>
+                        <Select value={form.gender} onValueChange={v => setForm({...form, gender: v as 'male' | 'female'})}>
+                          <SelectTrigger><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="male">{t('male')}</SelectItem>
+                            <SelectItem value="female">{t('female')}</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-2"><Label>{t('phone')}</Label><Input value={form.phone} onChange={e => setForm({...form, phone: e.target.value})} dir="ltr" /></div>
+                      <div className="space-y-2">
+                        <Label>{t('bloodType')}</Label>
+                        <Select value={form.blood_type} onValueChange={v => setForm({...form, blood_type: v})}>
+                          <SelectTrigger><SelectValue /></SelectTrigger>
+                          <SelectContent>{['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'].map(bt => <SelectItem key={bt} value={bt}>{bt}</SelectItem>)}</SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+                    <div className="space-y-2"><Label>{t('allergies')}</Label><Input value={form.allergies} onChange={e => setForm({...form, allergies: e.target.value})} /></div>
+                    <div className="space-y-2"><Label>{t('chronicDiseases')}</Label><Input value={form.chronic_diseases} onChange={e => setForm({...form, chronic_diseases: e.target.value})} /></div>
+                    <div className="flex gap-2 justify-end">
+                      <Button type="button" variant="outline" onClick={() => setOpen(false)}>{t('cancel')}</Button>
+                      <Button type="submit">{t('save')}</Button>
+                    </div>
+                  </form>
+                )}
               </DialogContent>
             </Dialog>
           )}
