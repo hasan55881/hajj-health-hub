@@ -277,8 +277,10 @@ export type Database = {
           created_at: string | null
           id: string
           is_active: boolean | null
+          latitude: number | null
           location_ar: string | null
           location_en: string | null
+          longitude: number | null
           name_ar: string
           name_en: string
           phone: string | null
@@ -289,8 +291,10 @@ export type Database = {
           created_at?: string | null
           id?: string
           is_active?: boolean | null
+          latitude?: number | null
           location_ar?: string | null
           location_en?: string | null
+          longitude?: number | null
           name_ar: string
           name_en: string
           phone?: string | null
@@ -301,8 +305,10 @@ export type Database = {
           created_at?: string | null
           id?: string
           is_active?: boolean | null
+          latitude?: number | null
           location_ar?: string | null
           location_en?: string | null
+          longitude?: number | null
           name_ar?: string
           name_en?: string
           phone?: string | null

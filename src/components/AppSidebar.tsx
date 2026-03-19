@@ -4,7 +4,7 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { NavLink, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard, Users, Building2, UserPlus, Stethoscope,
-  Bell, LogOut, Globe, HeartPulse, Pill, ArrowRightLeft
+  Bell, LogOut, Globe, HeartPulse, Pill, ArrowRightLeft, MapPin
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -24,6 +24,7 @@ const AppSidebar = () => {
     { path: '/doctors', icon: Stethoscope, label: t('doctors') },
     { path: '/prescriptions', icon: Pill, label: t('prescriptions') },
     { path: '/referrals', icon: ArrowRightLeft, label: t('referrals') },
+    { path: '/map', icon: MapPin, label: lang === 'ar' ? 'الخريطة' : 'Map' },
     { path: '/notifications', icon: Bell, label: t('notifications') },
   ];
 
@@ -33,6 +34,7 @@ const AppSidebar = () => {
     { path: '/doctors', icon: Stethoscope, label: t('doctors') },
     { path: '/prescriptions', icon: Pill, label: t('prescriptions') },
     { path: '/referrals', icon: ArrowRightLeft, label: t('referrals') },
+    { path: '/map', icon: MapPin, label: lang === 'ar' ? 'الخريطة' : 'Map' },
     { path: '/notifications', icon: Bell, label: t('notifications') },
   ];
 

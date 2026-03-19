@@ -19,7 +19,7 @@ const OrganizationsPage = () => {
   const { toast } = useToast();
   const [orgs, setOrgs] = useState<any[]>([]);
   const [open, setOpen] = useState(false);
-  const [form, setForm] = useState({ name_ar: '', name_en: '', type: '' as OrgType, location_ar: '', location_en: '', phone: '' });
+  const [form, setForm] = useState({ name_ar: '', name_en: '', type: '' as OrgType, location_ar: '', location_en: '', phone: '', latitude: '', longitude: '' });
 
   useEffect(() => { fetchOrgs(); }, []);
 
@@ -37,13 +37,15 @@ const OrganizationsPage = () => {
       location_ar: form.location_ar || null,
       location_en: form.location_en || null,
       phone: form.phone || null,
-    });
+      latitude: form.latitude ? parseFloat(form.latitude) : null,
+      longitude: form.longitude ? parseFloat(form.longitude) : null,
+    } as any);
     if (error) {
       toast({ title: 'Error', description: error.message, variant: 'destructive' });
     } else {
       toast({ title: lang === 'ar' ? 'تم الإضافة بنجاح' : 'Added successfully' });
       setOpen(false);
-      setForm({ name_ar: '', name_en: '', type: '' as OrgType, location_ar: '', location_en: '', phone: '' });
+      setForm({ name_ar: '', name_en: '', type: '' as OrgType, location_ar: '', location_en: '', phone: '', latitude: '', longitude: '' });
       fetchOrgs();
     }
   };
@@ -99,6 +101,16 @@ const OrganizationsPage = () => {
                 <div className="space-y-2">
                   <Label>{t('orgPhone')}</Label>
                   <Input value={form.phone} onChange={e => setForm({...form, phone: e.target.value})} dir="ltr" />
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label>{lang === 'ar' ? 'خط العرض' : 'Latitude'}</Label>
+                    <Input type="number" step="any" placeholder="21.4225" value={form.latitude} onChange={e => setForm({...form, latitude: e.target.value})} dir="ltr" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>{lang === 'ar' ? 'خط الطول' : 'Longitude'}</Label>
+                    <Input type="number" step="any" placeholder="39.8262" value={form.longitude} onChange={e => setForm({...form, longitude: e.target.value})} dir="ltr" />
+                  </div>
                 </div>
                 <div className="flex gap-2 justify-end">
                   <Button type="button" variant="outline" onClick={() => setOpen(false)}>{t('cancel')}</Button>
