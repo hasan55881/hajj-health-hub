@@ -286,8 +286,9 @@ const PatientDetailsPage = () => {
       </div>
 
       {/* Tabs */}
-      <Tabs defaultValue="visits">
+      <Tabs defaultValue="overview">
         <TabsList className="w-full justify-start flex-wrap h-auto gap-1">
+          <TabsTrigger value="overview" className="gap-1"><FileText className="w-4 h-4" />{t('caseOverview')}</TabsTrigger>
           <TabsTrigger value="visits" className="gap-1"><CalendarCheck className="w-4 h-4" />{t('visits')}</TabsTrigger>
           <TabsTrigger value="vitals" className="gap-1"><HeartPulse className="w-4 h-4" />{t('vitalSigns')}</TabsTrigger>
           <TabsTrigger value="diagnosis" className="gap-1"><Stethoscope className="w-4 h-4" />{t('diagnosis')}</TabsTrigger>
@@ -296,6 +297,129 @@ const PatientDetailsPage = () => {
           <TabsTrigger value="radiology" className="gap-1"><ScanLine className="w-4 h-4" />{t('radiologyRequests')}</TabsTrigger>
           <TabsTrigger value="referrals" className="gap-1"><ArrowRightLeft className="w-4 h-4" />{t('referrals')} ({referrals.length})</TabsTrigger>
         </TabsList>
+
+        {/* CASE OVERVIEW */}
+        <TabsContent value="overview" className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* Patient Profile Card */}
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-base flex items-center gap-2"><User className="w-4 h-4" />{t('patientInfo')}</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-2 text-sm">
+                <div className="grid grid-cols-2 gap-2">
+                  <div><span className="text-muted-foreground">{t('patientName')}:</span> <span className="font-medium">{patient.full_name}</span></div>
+                  <div><span className="text-muted-foreground">{t('nationality')}:</span> <span className="font-medium">{patient.nationality}</span></div>
+                  <div><span className="text-muted-foreground">{t('age')}:</span> <span className="font-medium">{patient.age}</span></div>
+                  <div><span className="text-muted-foreground">{t('gender')}:</span> <span className="font-medium">{t(patient.gender)}</span></div>
+                  <div><span className="text-muted-foreground">{t('passportNumber')}:</span> <span className="font-medium font-mono">{patient.passport_number}</span></div>
+                  <div><span className="text-muted-foreground">{t('nuskNumber')}:</span> <span className="font-medium font-mono">{patient.nusk_number}</span></div>
+                  <div><span className="text-muted-foreground">{t('bloodType')}:</span> <span className="font-medium">{patient.blood_type || '-'}</span></div>
+                  <div><span className="text-muted-foreground">{t('phone')}:</span> <span className="font-medium">{patient.phone || '-'}</span></div>
+                </div>
+                {patient.allergies && <div className="p-2 rounded bg-destructive/10 text-destructive text-xs"><strong>{t('allergies')}:</strong> {patient.allergies}</div>}
+                {patient.chronic_diseases && <div className="p-2 rounded bg-amber-500/10 text-amber-700 text-xs"><strong>{t('chronicDiseases')}:</strong> {patient.chronic_diseases}</div>}
+                <div><span className="text-muted-foreground">{t('registeredAt')}:</span> <span className="font-medium">{orgName(patient.organizations)}</span></div>
+              </CardContent>
+            </Card>
+
+            {/* Latest Vitals */}
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-base flex items-center gap-2"><Activity className="w-4 h-4" />{t('latestVitals')}</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {vitals.length === 0 ? <p className="text-sm text-muted-foreground">{t('noData')}</p> : (
+                  <div className="space-y-2 text-sm">
+                    <div className="grid grid-cols-2 gap-2">
+                      {vitals[0].temperature && <div className="p-2 rounded bg-muted"><span className="text-muted-foreground">{t('temperature')}:</span> <span className="font-bold">{vitals[0].temperature}°C</span></div>}
+                      {vitals[0].heart_rate && <div className="p-2 rounded bg-muted"><span className="text-muted-foreground">{t('heartRate')}:</span> <span className="font-bold">{vitals[0].heart_rate} bpm</span></div>}
+                      {(vitals[0].blood_pressure_systolic || vitals[0].blood_pressure_diastolic) && <div className="p-2 rounded bg-muted"><span className="text-muted-foreground">{t('bloodPressure')}:</span> <span className="font-bold">{vitals[0].blood_pressure_systolic}/{vitals[0].blood_pressure_diastolic}</span></div>}
+                      {vitals[0].oxygen_saturation && <div className="p-2 rounded bg-muted"><span className="text-muted-foreground">{t('oxygenSaturation')}:</span> <span className="font-bold">{vitals[0].oxygen_saturation}%</span></div>}
+                      {vitals[0].respiratory_rate && <div className="p-2 rounded bg-muted"><span className="text-muted-foreground">{t('respiratoryRate')}:</span> <span className="font-bold">{vitals[0].respiratory_rate}</span></div>}
+                      {vitals[0].weight && <div className="p-2 rounded bg-muted"><span className="text-muted-foreground">{t('weight')}:</span> <span className="font-bold">{vitals[0].weight} kg</span></div>}
+                    </div>
+                    <p className="text-xs text-muted-foreground">{t('lastRecorded')}: {fmtDate(vitals[0].created_at)}</p>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Active Diagnoses Summary */}
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-base flex items-center gap-2"><Stethoscope className="w-4 h-4" />{t('activeDiagnoses')}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {diagnoses.length === 0 ? <p className="text-sm text-muted-foreground">{t('noData')}</p> : (
+                <div className="space-y-2">
+                  {diagnoses.slice(0, 5).map(d => (
+                    <div key={d.id} className="flex items-center justify-between p-2 rounded bg-muted/50 text-sm">
+                      <div>
+                        <span className="font-medium">{lang === 'ar' ? d.diagnosis_ar : (d.diagnosis_en || d.diagnosis_ar)}</span>
+                        {d.icd_code && <span className="text-xs text-muted-foreground ms-2 font-mono">[{d.icd_code}]</span>}
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Badge className={severityColors[d.severity] || ''}>{t(d.severity as any)}</Badge>
+                        <span className="text-xs text-muted-foreground">{orgName(d.organizations)}</span>
+                      </div>
+                    </div>
+                  ))}
+                  {diagnoses.length > 5 && <p className="text-xs text-muted-foreground text-center">+{diagnoses.length - 5} {t('more')}</p>}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Active Prescriptions Summary */}
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-base flex items-center gap-2"><Pill className="w-4 h-4" />{t('activePrescriptions')}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {prescriptions.filter(p => p.is_active).length === 0 ? <p className="text-sm text-muted-foreground">{t('noData')}</p> : (
+                <div className="space-y-2">
+                  {prescriptions.filter(p => p.is_active).slice(0, 5).map(p => (
+                    <div key={p.id} className="flex items-center justify-between p-2 rounded bg-muted/50 text-sm">
+                      <div>
+                        <span className="font-medium">{lang === 'ar' ? p.drug_name_ar : (p.drug_name_en || p.drug_name_ar)}</span>
+                        <span className="text-xs text-muted-foreground ms-2">{p.dosage} - {t(p.frequency as any)}</span>
+                      </div>
+                      <span className="text-xs text-muted-foreground">{orgName(p.organizations)}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Referrals Summary */}
+          {referrals.length > 0 && (
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-base flex items-center gap-2"><ArrowRightLeft className="w-4 h-4" />{t('referrals')}</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-2">
+                  {referrals.slice(0, 3).map(r => (
+                    <div key={r.id} className="flex items-center justify-between p-2 rounded bg-muted/50 text-sm">
+                      <div className="flex items-center gap-2">
+                        <Building2 className="w-3 h-3 text-muted-foreground" />
+                        <span>{orgName(r.from_org)}</span>
+                        <ArrowRightLeft className="w-3 h-3 text-muted-foreground" />
+                        <span>{orgName(r.to_org)}</span>
+                      </div>
+                      <Badge className={r.status === 'accepted' ? 'bg-emerald-500/10 text-emerald-600' : r.status === 'rejected' ? 'bg-destructive/10 text-destructive' : 'bg-amber-500/10 text-amber-600'}>
+                        {t(r.status === 'accepted' ? 'referralAccepted' : r.status === 'rejected' ? 'referralRejected' : 'pending' as any)}
+                      </Badge>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          )}
+        </TabsContent>
 
         {/* VISITS */}
         <TabsContent value="visits" className="space-y-4">
