@@ -35,7 +35,7 @@ const ReferralsPage = () => {
   }, []);
 
   const fetchReferrals = async () => {
-    let query = supabase.from('referrals').select('*, patients!patient_id(full_name, passport_number, nusk_number), from_org:organizations!from_organization_id(name_ar, name_en), to_org:organizations!to_organization_id(name_ar, name_en)' as any).order('created_at', { ascending: false });
+    let query = supabase.from('referrals').select('*, patients!referrals_patient_id_fkey(full_name, passport_number, nusk_number), from_org:organizations!referrals_from_organization_id_fkey(name_ar, name_en), to_org:organizations!referrals_to_organization_id_fkey(name_ar, name_en)').order('created_at', { ascending: false });
     const { data } = await query;
     setReferrals(data || []);
   };
@@ -47,7 +47,7 @@ const ReferralsPage = () => {
       response_notes: responseNotes || null,
       responded_by: user.id,
       responded_at: new Date().toISOString(),
-    } as any).eq('id', respondDialog.id);
+    }).eq('id', respondDialog.id);
 
     if (error) {
       toast({ title: 'Error', description: error.message, variant: 'destructive' });
