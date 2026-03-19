@@ -496,6 +496,13 @@ export const translations = {
     responseNotes: 'Response Notes',
     referralSent: 'Referral sent',
     selectOrganization: 'Select Organization',
+    caseOverview: 'Case Overview',
+    patientInfo: 'Patient Info',
+    latestVitals: 'Latest Vitals',
+    lastRecorded: 'Last Recorded',
+    activeDiagnoses: 'Diagnoses',
+    activePrescriptions: 'Active Prescriptions',
+    more: 'more',
   },
 } as const;
 
