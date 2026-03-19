@@ -37,13 +37,15 @@ const OrganizationsPage = () => {
       location_ar: form.location_ar || null,
       location_en: form.location_en || null,
       phone: form.phone || null,
-    });
+      latitude: form.latitude ? parseFloat(form.latitude) : null,
+      longitude: form.longitude ? parseFloat(form.longitude) : null,
+    } as any);
     if (error) {
       toast({ title: 'Error', description: error.message, variant: 'destructive' });
     } else {
       toast({ title: lang === 'ar' ? 'تم الإضافة بنجاح' : 'Added successfully' });
       setOpen(false);
-      setForm({ name_ar: '', name_en: '', type: '' as OrgType, location_ar: '', location_en: '', phone: '' });
+      setForm({ name_ar: '', name_en: '', type: '' as OrgType, location_ar: '', location_en: '', phone: '', latitude: '', longitude: '' });
       fetchOrgs();
     }
   };
