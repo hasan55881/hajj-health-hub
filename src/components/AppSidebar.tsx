@@ -24,6 +24,7 @@ const AppSidebar = () => {
     { path: '/doctors', icon: Stethoscope, label: t('doctors') },
     { path: '/prescriptions', icon: Pill, label: t('prescriptions') },
     { path: '/referrals', icon: ArrowRightLeft, label: t('referrals') },
+    { path: '/map', icon: MapPin, label: lang === 'ar' ? 'الخريطة' : 'Map' },
     { path: '/notifications', icon: Bell, label: t('notifications') },
   ];
 
@@ -33,6 +34,7 @@ const AppSidebar = () => {
     { path: '/doctors', icon: Stethoscope, label: t('doctors') },
     { path: '/prescriptions', icon: Pill, label: t('prescriptions') },
     { path: '/referrals', icon: ArrowRightLeft, label: t('referrals') },
+    { path: '/map', icon: MapPin, label: lang === 'ar' ? 'الخريطة' : 'Map' },
     { path: '/notifications', icon: Bell, label: t('notifications') },
   ];
 
