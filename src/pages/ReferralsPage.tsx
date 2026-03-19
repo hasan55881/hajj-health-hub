@@ -47,7 +47,7 @@ const ReferralsPage = () => {
       response_notes: responseNotes || null,
       responded_by: user.id,
       responded_at: new Date().toISOString(),
-    } as any).eq('id', respondDialog.id);
+    }).eq('id', respondDialog.id);
 
     if (error) {
       toast({ title: 'Error', description: error.message, variant: 'destructive' });
