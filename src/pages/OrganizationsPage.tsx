@@ -19,7 +19,7 @@ const OrganizationsPage = () => {
   const { toast } = useToast();
   const [orgs, setOrgs] = useState<any[]>([]);
   const [open, setOpen] = useState(false);
-  const [form, setForm] = useState({ name_ar: '', name_en: '', type: '' as OrgType, location_ar: '', location_en: '', phone: '' });
+  const [form, setForm] = useState({ name_ar: '', name_en: '', type: '' as OrgType, location_ar: '', location_en: '', phone: '', latitude: '', longitude: '' });
 
   useEffect(() => { fetchOrgs(); }, []);
 
