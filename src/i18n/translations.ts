@@ -249,6 +249,13 @@ export const translations = {
     responseNotes: 'ملاحظات الرد',
     referralSent: 'تم إرسال التحويل',
     selectOrganization: 'اختر الجهة الصحية',
+    caseOverview: 'ملخص الحالة',
+    patientInfo: 'بيانات المريض',
+    latestVitals: 'آخر العلامات الحيوية',
+    lastRecorded: 'آخر تسجيل',
+    activeDiagnoses: 'التشخيصات',
+    activePrescriptions: 'الأدوية الفعالة',
+    more: 'المزيد',
   },
   en: {
     appName: 'Hajj Medical System',
