@@ -66,7 +66,7 @@ const PatientDetailsPage = () => {
       supabase.from('radiology_requests').select('*, organizations:organization_id(name_ar, name_en)').eq('patient_id', id!).order('created_at', { ascending: false }),
       supabase.from('doctors').select('*').eq('is_active', true),
       supabase.from('organizations').select('*').eq('is_active', true),
-      supabase.from('referrals').select('*, from_org:organizations!from_organization_id(name_ar, name_en), to_org:organizations!to_organization_id(name_ar, name_en)' as any).eq('patient_id', id!).order('created_at', { ascending: false }),
+      supabase.from('referrals').select('*, from_org:organizations!referrals_from_organization_id_fkey(name_ar, name_en), to_org:organizations!referrals_to_organization_id_fkey(name_ar, name_en)').eq('patient_id', id!).order('created_at', { ascending: false }),
     ]);
     setPatient(patientRes.data);
     setVisits(visitsRes.data || []);
