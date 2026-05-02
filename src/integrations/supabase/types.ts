@@ -274,6 +274,7 @@ export type Database = {
       }
       organizations: {
         Row: {
+          capacity: number | null
           created_at: string | null
           id: string
           is_active: boolean | null
@@ -288,6 +289,7 @@ export type Database = {
           updated_at: string | null
         }
         Insert: {
+          capacity?: number | null
           created_at?: string | null
           id?: string
           is_active?: boolean | null
@@ -302,6 +304,7 @@ export type Database = {
           updated_at?: string | null
         }
         Update: {
+          capacity?: number | null
           created_at?: string | null
           id?: string
           is_active?: boolean | null
