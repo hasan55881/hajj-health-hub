@@ -38,7 +38,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         setAccountStatus((profileRes.data as any).status ?? 'pending');
       }
       if (roleRes.data) {
-        setUserRole(roleRes.data.role as 'admin' | 'staff');
+        setUserRole(roleRes.data.role as AppRole);
       }
     } catch (err) {
       console.error('Error fetching user data:', err);
