@@ -772,10 +772,12 @@ const PatientDetailsPage = () => {
                       <p className="font-medium">{lang === 'ar' ? l.test_name_ar : (l.test_name_en || l.test_name_ar)}</p>
                       <div className="flex items-center gap-2">
                         <Badge className={statusColors[l.status || 'pending']}>{t((l.status || 'pending') as any)}</Badge>
-                        <Select value={l.status} onValueChange={v => updateLabStatus(l.id, v)}>
-                          <SelectTrigger className="h-7 w-auto text-xs"><SelectValue /></SelectTrigger>
-                          <SelectContent>{['pending', 'in_progress', 'completed', 'cancelled'].map(s => <SelectItem key={s} value={s}>{t(s as any)}</SelectItem>)}</SelectContent>
-                        </Select>
+                        {canUpdateLabRequest && (
+                          <Select value={l.status} onValueChange={v => updateLabStatus(l.id, v)}>
+                            <SelectTrigger className="h-7 w-auto text-xs"><SelectValue /></SelectTrigger>
+                            <SelectContent>{['pending', 'in_progress', 'completed', 'cancelled'].map(s => <SelectItem key={s} value={s}>{t(s as any)}</SelectItem>)}</SelectContent>
+                          </Select>
+                        )}
                       </div>
                     </div>
                     {l.notes && <p className="text-sm text-muted-foreground">{l.notes}</p>}
@@ -789,7 +791,7 @@ const PatientDetailsPage = () => {
 
         {/* RADIOLOGY */}
         <TabsContent value="radiology" className="space-y-4">
-          <div className="flex justify-end">
+          {canAddRadiologyRequest && <div className="flex justify-end">
             <Dialog open={radiologyOpen} onOpenChange={setRadiologyOpen}>
               <DialogTrigger asChild><Button size="sm"><Plus className="w-4 h-4 me-1" />{t('addRadiologyRequest')}</Button></DialogTrigger>
               <DialogContent className="max-w-lg">
@@ -811,7 +813,7 @@ const PatientDetailsPage = () => {
                 </form>
               </DialogContent>
             </Dialog>
-          </div>
+          </div>}
           {radiologyRequests.length === 0 ? <p className="text-muted-foreground text-center py-8">{t('noData')}</p> : (
             <div className="space-y-3">
               {radiologyRequests.map(r => (
@@ -827,10 +829,12 @@ const PatientDetailsPage = () => {
                       </div>
                       <div className="flex items-center gap-2">
                         <Badge className={statusColors[r.status || 'pending']}>{t((r.status || 'pending') as any)}</Badge>
-                        <Select value={r.status} onValueChange={v => updateRadioStatus(r.id, v)}>
-                          <SelectTrigger className="h-7 w-auto text-xs"><SelectValue /></SelectTrigger>
-                          <SelectContent>{['pending', 'in_progress', 'completed', 'cancelled'].map(s => <SelectItem key={s} value={s}>{t(s as any)}</SelectItem>)}</SelectContent>
-                        </Select>
+                        {canUpdateRadiologyRequest && (
+                          <Select value={r.status} onValueChange={v => updateRadioStatus(r.id, v)}>
+                            <SelectTrigger className="h-7 w-auto text-xs"><SelectValue /></SelectTrigger>
+                            <SelectContent>{['pending', 'in_progress', 'completed', 'cancelled'].map(s => <SelectItem key={s} value={s}>{t(s as any)}</SelectItem>)}</SelectContent>
+                          </Select>
+                        )}
                       </div>
                     </div>
                     {r.notes && <p className="text-sm text-muted-foreground">{r.notes}</p>}
@@ -846,7 +850,7 @@ const PatientDetailsPage = () => {
         <TabsContent value="referrals" className="space-y-4">
           <div className="flex justify-between items-center">
             <p className="text-sm text-muted-foreground">{t('referralSubtitle')}</p>
-            {organizationId && (
+            {organizationId && canAddReferral && (
               <Dialog open={referralOpen} onOpenChange={setReferralOpen}>
                 <DialogTrigger asChild><Button size="sm"><ArrowRightLeft className="w-4 h-4 me-1" />{t('addReferral')}</Button></DialogTrigger>
                 <DialogContent className="max-w-lg">
