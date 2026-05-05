@@ -22,7 +22,7 @@ const UsersPage = () => {
   const [pendingOrgs, setPendingOrgs] = useState<any[]>([]);
   const [staff, setStaff] = useState<any[]>([]);
   const [open, setOpen] = useState(false);
-  const [form, setForm] = useState({ email: '', password: '', full_name: '', role: 'receptionist' as AppRole });
+  const [form, setForm] = useState({ email: '', password: '', full_name: '', role: 'receptionist' as AppRole, specialty_ar: '', specialty_en: '' });
 
   const isSuperAdmin = userRole === 'admin';
   const isFacilityAdmin = userRole === 'facility_admin';
