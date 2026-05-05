@@ -1,11 +1,12 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import type { User } from '@supabase/supabase-js';
+import type { AppRole } from '@/lib/roles';
 
 interface AuthContextType {
   user: User | null;
   profile: any;
-  userRole: 'admin' | 'staff' | null;
+  userRole: AppRole | null;
   organizationId: string | null;
   accountStatus: 'pending' | 'approved' | 'rejected' | null;
   loading: boolean;
