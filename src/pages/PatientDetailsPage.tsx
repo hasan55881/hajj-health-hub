@@ -18,13 +18,24 @@ import SearchableCombobox from '@/components/SearchableCombobox';
 import { icdCodes } from '@/data/icdCodes';
 import { medications } from '@/data/medications';
 import { caseTypes } from '@/data/caseTypes';
+import { canPerform } from '@/lib/roles';
 
 const PatientDetailsPage = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const { t, lang, isRTL } = useLanguage();
   const { user, organizationId, userRole } = useAuth();
-  const canAddVitals = userRole === 'nurse' || userRole === 'doctor' || userRole === 'admin' || userRole === 'facility_admin';
+  const canAddVisit = canPerform(userRole, 'addVisit');
+  const canCloseVisit = canPerform(userRole, 'closeVisit');
+  const canAddVitals = canPerform(userRole, 'addVitals');
+  const canAddDiagnosis = canPerform(userRole, 'addDiagnosis');
+  const canAddPrescription = canPerform(userRole, 'addPrescription');
+  const canAddLabRequest = canPerform(userRole, 'addLabRequest');
+  const canUpdateLabRequest = canPerform(userRole, 'updateLabRequest');
+  const canAddRadiologyRequest = canPerform(userRole, 'addRadiologyRequest');
+  const canUpdateRadiologyRequest = canPerform(userRole, 'updateRadiologyRequest');
+  const canAddReferral = canPerform(userRole, 'addReferral');
+  const canCompleteCase = canPerform(userRole, 'completeCase');
   const { toast } = useToast();
 
   const [patient, setPatient] = useState<any>(null);
@@ -82,7 +93,7 @@ const PatientDetailsPage = () => {
   };
 
   const toggleCaseCompleted = async () => {
-    if (!patient) return;
+    if (!patient || !canCompleteCase) return;
     const newVal = !patient.case_completed;
     await supabase.from('patients').update({ case_completed: newVal } as any).eq('id', id!);
     setPatient({ ...patient, case_completed: newVal });
@@ -91,7 +102,7 @@ const PatientDetailsPage = () => {
 
   const addVisit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user || !organizationId) return;
+    if (!user || !organizationId || !canAddVisit) return;
     const { error } = await supabase.from('visits').insert({ patient_id: id!, organization_id: organizationId, doctor_id: visitForm.doctor_id || null, visit_type: visitForm.visit_type, chief_complaint_ar: visitForm.chief_complaint_ar || null, chief_complaint_en: visitForm.chief_complaint_en || null, visit_notes: visitForm.visit_notes || null, created_by: user.id });
     if (error) { toast({ title: 'Error', description: error.message, variant: 'destructive' }); return; }
     toast({ title: lang === 'ar' ? 'تم إضافة الزيارة' : 'Visit added' });
@@ -101,6 +112,7 @@ const PatientDetailsPage = () => {
   };
 
   const endVisit = async (visitId: string) => {
+    if (!canCloseVisit) return;
     await supabase.from('visits').update({ status: 'completed' }).eq('id', visitId);
     fetchAll();
   };
