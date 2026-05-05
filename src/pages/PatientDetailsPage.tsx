@@ -23,7 +23,8 @@ const PatientDetailsPage = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const { t, lang, isRTL } = useLanguage();
-  const { user, organizationId } = useAuth();
+  const { user, organizationId, userRole } = useAuth();
+  const canAddVitals = userRole === 'nurse' || userRole === 'doctor' || userRole === 'admin' || userRole === 'facility_admin';
   const { toast } = useToast();
 
   const [patient, setPatient] = useState<any>(null);
@@ -490,6 +491,7 @@ const PatientDetailsPage = () => {
 
         {/* VITALS */}
         <TabsContent value="vitals" className="space-y-4">
+          {canAddVitals && (
           <div className="flex justify-end">
             <Dialog open={vitalsOpen} onOpenChange={setVitalsOpen}>
               <DialogTrigger asChild><Button size="sm"><Plus className="w-4 h-4 me-1" />{t('addVitals')}</Button></DialogTrigger>
@@ -515,6 +517,7 @@ const PatientDetailsPage = () => {
               </DialogContent>
             </Dialog>
           </div>
+          )}
           {vitals.length === 0 ? <p className="text-muted-foreground text-center py-8">{t('noData')}</p> : (
             <div className="space-y-3">
               {vitals.map(v => (
