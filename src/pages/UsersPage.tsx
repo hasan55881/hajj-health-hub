@@ -22,7 +22,7 @@ const UsersPage = () => {
   const [pendingOrgs, setPendingOrgs] = useState<any[]>([]);
   const [staff, setStaff] = useState<any[]>([]);
   const [open, setOpen] = useState(false);
-  const [form, setForm] = useState({ email: '', password: '', full_name: '', role: 'receptionist' as AppRole });
+  const [form, setForm] = useState({ email: '', password: '', full_name: '', role: 'receptionist' as AppRole, specialty_ar: '', specialty_en: '' });
 
   const isSuperAdmin = userRole === 'admin';
   const isFacilityAdmin = userRole === 'facility_admin';
@@ -85,20 +85,30 @@ const UsersPage = () => {
       // Auto-approve since facility admin is creating the account
       if (data.user) {
         await supabase.from('profiles').update({ status: 'approved' as any }).eq('user_id', data.user.id);
+        // If doctor role, update the auto-created doctor record with specialty
+        if (form.role === 'doctor' && (form.specialty_ar || form.specialty_en)) {
+          await supabase.from('doctors').update({
+            specialty_ar: form.specialty_ar,
+            specialty_en: form.specialty_en,
+            name_ar: form.full_name,
+            name_en: form.full_name,
+          }).eq('user_id', data.user.id);
+        }
       }
       toast({ title: lang === 'ar' ? 'تمت إضافة الموظف' : 'Staff added' });
       setOpen(false);
-      setForm({ email: '', password: '', full_name: '', role: 'receptionist' });
+      setForm({ email: '', password: '', full_name: '', role: 'receptionist', specialty_ar: '', specialty_en: '' });
       fetchStaff();
     } catch (err: any) {
       toast({ title: 'Error', description: err.message, variant: 'destructive' });
     }
   };
 
-  const changeRole = async (userId: string, role: AppRole) => {
+  const changeRole = async (userId: string, role: AppRole, fullName?: string) => {
     await supabase.from('user_roles').delete().eq('user_id', userId);
     const { error } = await supabase.from('user_roles').insert({ user_id: userId, role: role as any });
     if (error) return toast({ title: 'Error', description: error.message, variant: 'destructive' });
+    // Trigger handles doctor record creation/deactivation, just refresh
     toast({ title: lang === 'ar' ? 'تم تحديث الصلاحية' : 'Role updated' });
     fetchStaff();
   };
@@ -203,6 +213,21 @@ const UsersPage = () => {
                     </SelectContent>
                   </Select>
                 </div>
+                {form.role === 'doctor' && (
+                  <div className="grid grid-cols-2 gap-3 p-3 rounded-lg border bg-muted/30">
+                    <div className="space-y-2 col-span-2 text-xs text-muted-foreground">
+                      {lang === 'ar' ? 'سيُضاف الطبيب تلقائياً لقائمة الأطباء' : 'Doctor will be added automatically to the doctors list'}
+                    </div>
+                    <div className="space-y-2">
+                      <Label>{lang === 'ar' ? 'التخصص (عربي)' : 'Specialty (AR)'}</Label>
+                      <Input value={form.specialty_ar} onChange={(e) => setForm({ ...form, specialty_ar: e.target.value })} placeholder={lang === 'ar' ? 'مثال: باطنية' : ''} />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>{lang === 'ar' ? 'التخصص (إنجليزي)' : 'Specialty (EN)'}</Label>
+                      <Input value={form.specialty_en} onChange={(e) => setForm({ ...form, specialty_en: e.target.value })} placeholder="e.g. Internal Medicine" dir="ltr" />
+                    </div>
+                  </div>
+                )}
                 <div className="flex gap-2 justify-end">
                   <Button type="button" variant="outline" onClick={() => setOpen(false)}>{t('cancel')}</Button>
                   <Button type="submit">{t('save')}</Button>
