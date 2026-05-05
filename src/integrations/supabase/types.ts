@@ -857,6 +857,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_facility_admin_of: { Args: { _org: string }; Returns: boolean }
     }
     Enums: {
       account_status: "pending" | "approved" | "rejected"
