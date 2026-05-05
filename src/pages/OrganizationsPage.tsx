@@ -103,15 +103,13 @@ const OrganizationsPage = () => {
                   <Label>{t('orgPhone')}</Label>
                   <Input value={form.phone} onChange={e => setForm({...form, phone: e.target.value})} dir="ltr" />
                 </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label>{lang === 'ar' ? 'خط العرض' : 'Latitude'}</Label>
-                    <Input type="number" step="any" placeholder="21.4225" value={form.latitude} onChange={e => setForm({...form, latitude: e.target.value})} dir="ltr" />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>{lang === 'ar' ? 'خط الطول' : 'Longitude'}</Label>
-                    <Input type="number" step="any" placeholder="39.8262" value={form.longitude} onChange={e => setForm({...form, longitude: e.target.value})} dir="ltr" />
-                  </div>
+                <div className="space-y-2">
+                  <Label>{lang === 'ar' ? 'إحداثيات الموقع' : 'Coordinates'}</Label>
+                  <LocationPicker
+                    latitude={form.latitude}
+                    longitude={form.longitude}
+                    onChange={(lat, lng) => setForm({ ...form, latitude: lat, longitude: lng })}
+                  />
                 </div>
                 <div className="flex gap-2 justify-end">
                   <Button type="button" variant="outline" onClick={() => setOpen(false)}>{t('cancel')}</Button>
