@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Plus, Building2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import LocationPicker from '@/components/LocationPicker';
 
 type OrgType = 'hospital' | 'clinic' | 'pharmacy' | 'laboratory' | 'health_center' | 'medical_complex';
 
