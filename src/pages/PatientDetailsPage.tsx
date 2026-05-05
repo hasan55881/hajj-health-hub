@@ -561,7 +561,7 @@ const PatientDetailsPage = () => {
 
         {/* DIAGNOSIS */}
         <TabsContent value="diagnosis" className="space-y-4">
-          <div className="flex justify-end">
+          {canAddDiagnosis && <div className="flex justify-end">
             <Dialog open={diagnosisOpen} onOpenChange={setDiagnosisOpen}>
               <DialogTrigger asChild><Button size="sm"><Plus className="w-4 h-4 me-1" />{t('addDiagnosis')}</Button></DialogTrigger>
               <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
@@ -618,7 +618,7 @@ const PatientDetailsPage = () => {
                 </form>
               </DialogContent>
             </Dialog>
-          </div>
+          </div>}
           {diagnoses.length === 0 ? <p className="text-muted-foreground text-center py-8">{t('noData')}</p> : (
             <div className="space-y-3">
               {diagnoses.map(d => {
@@ -652,7 +652,7 @@ const PatientDetailsPage = () => {
 
         {/* PRESCRIPTIONS */}
         <TabsContent value="prescriptions" className="space-y-4">
-          <div className="flex justify-end">
+          {canAddPrescription && <div className="flex justify-end">
             <Dialog open={prescriptionOpen} onOpenChange={setPrescriptionOpen}>
               <DialogTrigger asChild><Button size="sm"><Plus className="w-4 h-4 me-1" />{t('addPrescription')}</Button></DialogTrigger>
               <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
@@ -713,7 +713,7 @@ const PatientDetailsPage = () => {
                 </form>
               </DialogContent>
             </Dialog>
-          </div>
+          </div>}
           {prescriptions.length === 0 ? <p className="text-muted-foreground text-center py-8">{t('noData')}</p> : (
             <div className="space-y-3">
               {prescriptions.map(p => (
@@ -741,7 +741,7 @@ const PatientDetailsPage = () => {
 
         {/* LAB */}
         <TabsContent value="lab" className="space-y-4">
-          <div className="flex justify-end">
+          {canAddLabRequest && <div className="flex justify-end">
             <Dialog open={labOpen} onOpenChange={setLabOpen}>
               <DialogTrigger asChild><Button size="sm"><Plus className="w-4 h-4 me-1" />{t('addLabRequest')}</Button></DialogTrigger>
               <DialogContent className="max-w-lg">
@@ -759,7 +759,7 @@ const PatientDetailsPage = () => {
                 </form>
               </DialogContent>
             </Dialog>
-          </div>
+          </div>}
           {labRequests.length === 0 ? <p className="text-muted-foreground text-center py-8">{t('noData')}</p> : (
             <div className="space-y-3">
               {labRequests.map(l => (
