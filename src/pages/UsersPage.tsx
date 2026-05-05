@@ -2,164 +2,184 @@ import React, { useEffect, useState } from 'react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Plus, UserPlus } from 'lucide-react';
+import { Check, X, Clock } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 const UsersPage = () => {
   const { t, lang } = useLanguage();
   const { toast } = useToast();
   const [users, setUsers] = useState<any[]>([]);
   const [orgs, setOrgs] = useState<any[]>([]);
-  const [open, setOpen] = useState(false);
-  const [form, setForm] = useState({ email: '', password: '', full_name: '', role: 'staff', organization_id: '' });
 
   useEffect(() => {
-    fetchUsers();
-    fetchOrgs();
+    fetchAll();
   }, []);
 
-  const fetchUsers = async () => {
-    const { data } = await supabase.from('profiles').select('*, user_roles(role), organizations(name_ar, name_en)');
-    setUsers(data || []);
+  const fetchAll = async () => {
+    const [{ data: profs }, { data: roles }, { data: o }] = await Promise.all([
+      supabase.from('profiles').select('*, organizations(name_ar, name_en)'),
+      supabase.from('user_roles').select('*'),
+      supabase.from('organizations').select('*'),
+    ]);
+    const merged = (profs || []).map((p: any) => ({
+      ...p,
+      role: roles?.find((r: any) => r.user_id === p.user_id)?.role || 'staff',
+    }));
+    setUsers(merged);
+    setOrgs(o || []);
   };
 
-  const fetchOrgs = async () => {
-    const { data } = await supabase.from('organizations').select('*');
-    setOrgs(data || []);
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    try {
-      // Create user via auth
-      const { data: authData, error: authError } = await supabase.auth.signUp({
-        email: form.email,
-        password: form.password,
-        options: { data: { full_name: form.full_name } },
-      });
-
-      if (authError) throw authError;
-      if (!authData.user) throw new Error('No user created');
-
-      // Assign role
-      const { error: roleError } = await supabase.from('user_roles').insert({
-        user_id: authData.user.id,
-        role: form.role as 'admin' | 'staff',
-      });
-      if (roleError) console.error('Role error:', roleError);
-
-      // Update profile with org
-      if (form.organization_id) {
-        const { error: profileError } = await supabase.from('profiles')
-          .update({ organization_id: form.organization_id, full_name: form.full_name })
-          .eq('user_id', authData.user.id);
-        if (profileError) console.error('Profile error:', profileError);
-      }
-
-      toast({ title: lang === 'ar' ? 'تم إضافة المستخدم بنجاح' : 'User added successfully' });
-      setOpen(false);
-      setForm({ email: '', password: '', full_name: '', role: 'staff', organization_id: '' });
-      fetchUsers();
-    } catch (error: any) {
+  const updateStatus = async (userId: string, status: 'approved' | 'rejected') => {
+    const { error } = await supabase.from('profiles').update({ status }).eq('user_id', userId);
+    if (error) {
       toast({ title: 'Error', description: error.message, variant: 'destructive' });
+      return;
+    }
+    toast({
+      title:
+        status === 'approved'
+          ? lang === 'ar' ? 'تم تفعيل الحساب' : 'Account approved'
+          : lang === 'ar' ? 'تم رفض الحساب' : 'Account rejected',
+    });
+    fetchAll();
+  };
+
+  const updateRole = async (userId: string, role: 'admin' | 'staff') => {
+    await supabase.from('user_roles').delete().eq('user_id', userId);
+    const { error } = await supabase.from('user_roles').insert({ user_id: userId, role });
+    if (error) toast({ title: 'Error', description: error.message, variant: 'destructive' });
+    else {
+      toast({ title: lang === 'ar' ? 'تم تحديث الصلاحية' : 'Role updated' });
+      fetchAll();
     }
   };
 
+  const updateOrg = async (userId: string, organization_id: string) => {
+    const { error } = await supabase.from('profiles').update({ organization_id }).eq('user_id', userId);
+    if (error) toast({ title: 'Error', description: error.message, variant: 'destructive' });
+    else {
+      toast({ title: lang === 'ar' ? 'تم تعيين الجهة' : 'Organization assigned' });
+      fetchAll();
+    }
+  };
+
+  const pending = users.filter((u) => u.status === 'pending');
+  const approved = users.filter((u) => u.status === 'approved');
+  const rejected = users.filter((u) => u.status === 'rejected');
+
+  const renderTable = (list: any[], showApproveActions = false) => (
+    <Card>
+      <CardContent className="p-0">
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b bg-muted/50">
+                <th className="text-start p-3 font-medium">{t('fullName')}</th>
+                <th className="text-start p-3 font-medium">{t('userRole')}</th>
+                <th className="text-start p-3 font-medium">{t('assignOrg')}</th>
+                <th className="text-start p-3 font-medium">{lang === 'ar' ? 'إجراءات' : 'Actions'}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {list.length === 0 && (
+                <tr><td colSpan={4} className="p-6 text-center text-muted-foreground">{t('noData')}</td></tr>
+              )}
+              {list.map((u: any) => (
+                <tr key={u.id} className="border-b last:border-0 hover:bg-muted/30">
+                  <td className="p-3">{u.full_name}</td>
+                  <td className="p-3">
+                    {u.status === 'approved' ? (
+                      <Select value={u.role} onValueChange={(v) => updateRole(u.user_id, v as any)}>
+                        <SelectTrigger className="w-32 h-8"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="admin">{t('admin')}</SelectItem>
+                          <SelectItem value="staff">{t('staff')}</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    ) : (
+                      <span className="text-muted-foreground text-xs">-</span>
+                    )}
+                  </td>
+                  <td className="p-3">
+                    {u.status === 'approved' ? (
+                      <Select value={u.organization_id || ''} onValueChange={(v) => updateOrg(u.user_id, v)}>
+                        <SelectTrigger className="w-48 h-8">
+                          <SelectValue placeholder={lang === 'ar' ? 'اختر الجهة' : 'Select org'} />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {orgs.map((org) => (
+                            <SelectItem key={org.id} value={org.id}>
+                              {lang === 'ar' ? org.name_ar : org.name_en}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    ) : (
+                      <span className="text-muted-foreground text-xs">
+                        {u.organizations ? (lang === 'ar' ? u.organizations.name_ar : u.organizations.name_en) : '-'}
+                      </span>
+                    )}
+                  </td>
+                  <td className="p-3">
+                    <div className="flex gap-2">
+                      {showApproveActions ? (
+                        <>
+                          <Button size="sm" onClick={() => updateStatus(u.user_id, 'approved')}>
+                            <Check className="w-3 h-3 me-1" />{lang === 'ar' ? 'موافقة' : 'Approve'}
+                          </Button>
+                          <Button size="sm" variant="destructive" onClick={() => updateStatus(u.user_id, 'rejected')}>
+                            <X className="w-3 h-3 me-1" />{lang === 'ar' ? 'رفض' : 'Reject'}
+                          </Button>
+                        </>
+                      ) : u.status === 'rejected' ? (
+                        <Button size="sm" onClick={() => updateStatus(u.user_id, 'approved')}>
+                          <Check className="w-3 h-3 me-1" />{lang === 'ar' ? 'تفعيل' : 'Approve'}
+                        </Button>
+                      ) : (
+                        <Button size="sm" variant="outline" onClick={() => updateStatus(u.user_id, 'rejected')}>
+                          <X className="w-3 h-3 me-1" />{lang === 'ar' ? 'تعطيل' : 'Disable'}
+                        </Button>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </CardContent>
+    </Card>
+  );
+
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold">{t('users')}</h1>
-          <p className="text-muted-foreground">{t('total')}: {users.length}</p>
-        </div>
-        <Dialog open={open} onOpenChange={setOpen}>
-          <DialogTrigger asChild>
-            <Button><Plus className="w-4 h-4 me-2" />{t('addUser')}</Button>
-          </DialogTrigger>
-          <DialogContent>
-            <DialogHeader><DialogTitle>{t('addUser')}</DialogTitle></DialogHeader>
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="space-y-2">
-                <Label>{t('fullName')}</Label>
-                <Input value={form.full_name} onChange={e => setForm({...form, full_name: e.target.value})} required />
-              </div>
-              <div className="space-y-2">
-                <Label>{t('email')}</Label>
-                <Input type="email" value={form.email} onChange={e => setForm({...form, email: e.target.value})} required dir="ltr" />
-              </div>
-              <div className="space-y-2">
-                <Label>{t('password')}</Label>
-                <Input type="password" value={form.password} onChange={e => setForm({...form, password: e.target.value})} required dir="ltr" minLength={6} />
-              </div>
-              <div className="space-y-2">
-                <Label>{t('userRole')}</Label>
-                <Select value={form.role} onValueChange={v => setForm({...form, role: v})}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="admin">{t('admin')}</SelectItem>
-                    <SelectItem value="staff">{t('staff')}</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <Label>{t('assignOrg')}</Label>
-                <Select value={form.organization_id} onValueChange={v => setForm({...form, organization_id: v})}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    {orgs.map(org => (
-                      <SelectItem key={org.id} value={org.id}>
-                        {lang === 'ar' ? org.name_ar : org.name_en}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="flex gap-2 justify-end">
-                <Button type="button" variant="outline" onClick={() => setOpen(false)}>{t('cancel')}</Button>
-                <Button type="submit">{t('save')}</Button>
-              </div>
-            </form>
-          </DialogContent>
-        </Dialog>
+      <div>
+        <h1 className="text-2xl font-bold">{t('users')}</h1>
+        <p className="text-muted-foreground">
+          {lang === 'ar' ? 'إدارة طلبات التسجيل والمستخدمين' : 'Manage registrations and users'}
+        </p>
       </div>
 
-      <Card>
-        <CardContent className="p-0">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b bg-muted/50">
-                  <th className="text-start p-3 font-medium">{t('fullName')}</th>
-                  <th className="text-start p-3 font-medium">{t('userRole')}</th>
-                  <th className="text-start p-3 font-medium">{t('assignOrg')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {users.map((user: any) => (
-                  <tr key={user.id} className="border-b last:border-0 hover:bg-muted/30">
-                    <td className="p-3">{user.full_name}</td>
-                    <td className="p-3">
-                      <span className={`text-xs px-2 py-1 rounded-full ${
-                        user.user_roles?.[0]?.role === 'admin' ? 'bg-primary/10 text-primary' : 'bg-info/10 text-info'
-                      }`}>
-                        {user.user_roles?.[0]?.role ? t(user.user_roles[0].role) : '-'}
-                      </span>
-                    </td>
-                    <td className="p-3 text-muted-foreground">
-                      {user.organizations ? (lang === 'ar' ? user.organizations.name_ar : user.organizations.name_en) : '-'}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </CardContent>
-      </Card>
+      <Tabs defaultValue="pending">
+        <TabsList>
+          <TabsTrigger value="pending" className="gap-2">
+            <Clock className="w-4 h-4" />
+            {lang === 'ar' ? 'بانتظار الموافقة' : 'Pending'} ({pending.length})
+          </TabsTrigger>
+          <TabsTrigger value="approved">
+            {lang === 'ar' ? 'المفعّلون' : 'Approved'} ({approved.length})
+          </TabsTrigger>
+          <TabsTrigger value="rejected">
+            {lang === 'ar' ? 'المرفوضون' : 'Rejected'} ({rejected.length})
+          </TabsTrigger>
+        </TabsList>
+        <TabsContent value="pending" className="mt-4">{renderTable(pending, true)}</TabsContent>
+        <TabsContent value="approved" className="mt-4">{renderTable(approved)}</TabsContent>
+        <TabsContent value="rejected" className="mt-4">{renderTable(rejected)}</TabsContent>
+      </Tabs>
     </div>
   );
 };
