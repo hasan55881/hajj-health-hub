@@ -77,7 +77,7 @@ const LoginPage = () => {
         password: adminPassword,
         options: {
           emailRedirectTo: redirectUrl,
-          data: { full_name: adminName, organization_id: org.id, requested_role: 'facility_admin' },
+          data: { full_name: adminName, organization_id: orgId, requested_role: 'facility_admin' },
         },
       });
       if (signUpErr) throw signUpErr;
