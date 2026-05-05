@@ -493,6 +493,7 @@ export type Database = {
           full_name: string
           id: string
           organization_id: string | null
+          status: Database["public"]["Enums"]["account_status"]
           updated_at: string | null
           user_id: string
         }
@@ -501,6 +502,7 @@ export type Database = {
           full_name: string
           id?: string
           organization_id?: string | null
+          status?: Database["public"]["Enums"]["account_status"]
           updated_at?: string | null
           user_id: string
         }
@@ -509,6 +511,7 @@ export type Database = {
           full_name?: string
           id?: string
           organization_id?: string | null
+          status?: Database["public"]["Enums"]["account_status"]
           updated_at?: string | null
           user_id?: string
         }
@@ -847,6 +850,7 @@ export type Database = {
       }
     }
     Enums: {
+      account_status: "pending" | "approved" | "rejected"
       app_role: "admin" | "staff"
       gender: "male" | "female"
       notification_type:
@@ -989,6 +993,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      account_status: ["pending", "approved", "rejected"],
       app_role: ["admin", "staff"],
       gender: ["male", "female"],
       notification_type: [
