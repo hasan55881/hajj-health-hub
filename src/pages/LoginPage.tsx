@@ -52,19 +52,22 @@ const LoginPage = () => {
     e.preventDefault();
     setLoading(true);
     try {
-      // 1. Create the organization (pending status)
-      const { data: org, error: orgErr } = await supabase
+      // 1. Create the organization (pending status). Generate ID client-side
+      // because anon role cannot SELECT organizations back (RLS).
+      const orgId = (typeof crypto !== 'undefined' && 'randomUUID' in crypto)
+        ? crypto.randomUUID()
+        : URL.createObjectURL(new Blob()).slice(-36);
+      const { error: orgErr } = await supabase
         .from('organizations')
         .insert({
+          id: orgId,
           name_ar: orgNameAr,
           name_en: orgNameEn || orgNameAr,
           type: orgType as any,
           phone: orgPhone,
           location_ar: orgLocAr,
           status: 'pending' as any,
-        })
-        .select()
-        .single();
+        });
       if (orgErr) throw orgErr;
 
       // 2. Create the facility admin user
