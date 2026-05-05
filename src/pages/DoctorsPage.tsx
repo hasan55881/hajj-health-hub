@@ -20,7 +20,11 @@ const DoctorsPage = () => {
   const [doctors, setDoctors] = useState<any[]>([]);
   const [orgs, setOrgs] = useState<any[]>([]);
   const [open, setOpen] = useState(false);
+  const [editId, setEditId] = useState<string | null>(null);
   const [form, setForm] = useState({ name_ar: '', name_en: '', specialty_ar: '', specialty_en: '', organization_id: '' });
+
+  const isFacilityAdmin = userRole === 'facility_admin';
+  const isSuperAdmin = userRole === 'admin';
 
   useEffect(() => {
     fetchDoctors();
