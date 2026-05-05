@@ -1,23 +1,36 @@
 import React, { useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Stethoscope } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
 const LoginPage = () => {
-  const { signIn, signUp } = useAuth();
+  const { signIn } = useAuth();
   const { t, lang, setLang } = useLanguage();
   const { toast } = useToast();
-  const [mode, setMode] = useState<'login' | 'signup'>('login');
+  const [mode, setMode] = useState<'login' | 'register'>('login');
+  const [loading, setLoading] = useState(false);
+
+  // Login form
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [fullName, setFullName] = useState('');
-  const [loading, setLoading] = useState(false);
+
+  // Facility registration form
+  const [orgNameAr, setOrgNameAr] = useState('');
+  const [orgNameEn, setOrgNameEn] = useState('');
+  const [orgType, setOrgType] = useState('hospital');
+  const [orgPhone, setOrgPhone] = useState('');
+  const [orgLocAr, setOrgLocAr] = useState('');
+  const [adminName, setAdminName] = useState('');
+  const [adminEmail, setAdminEmail] = useState('');
+  const [adminPassword, setAdminPassword] = useState('');
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -35,24 +48,51 @@ const LoginPage = () => {
     }
   };
 
-  const handleSignup = async (e: React.FormEvent) => {
+  const handleRegisterFacility = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     try {
-      await signUp(email, password, fullName);
+      // 1. Create the organization (pending status)
+      const { data: org, error: orgErr } = await supabase
+        .from('organizations')
+        .insert({
+          name_ar: orgNameAr,
+          name_en: orgNameEn || orgNameAr,
+          type: orgType as any,
+          phone: orgPhone,
+          location_ar: orgLocAr,
+          status: 'pending' as any,
+        })
+        .select()
+        .single();
+      if (orgErr) throw orgErr;
+
+      // 2. Create the facility admin user
+      const redirectUrl = `${window.location.origin}/`;
+      const { data: signUpData, error: signUpErr } = await supabase.auth.signUp({
+        email: adminEmail,
+        password: adminPassword,
+        options: {
+          emailRedirectTo: redirectUrl,
+          data: { full_name: adminName, organization_id: org.id, requested_role: 'facility_admin' },
+        },
+      });
+      if (signUpErr) throw signUpErr;
+
+      // Sign out so they must wait for approval
+      await supabase.auth.signOut();
+
       toast({
-        title: lang === 'ar' ? 'تم إرسال طلب التسجيل' : 'Signup Request Sent',
+        title: lang === 'ar' ? 'تم إرسال طلب التسجيل' : 'Registration submitted',
         description:
           lang === 'ar'
-            ? 'حسابك قيد المراجعة من قبل المدير. سيتم تفعيله قريباً.'
-            : 'Your account is pending admin approval.',
+            ? 'سيتم مراجعة منشأتك من قبل الإدارة العامة وتفعيلها قريباً.'
+            : 'Your facility will be reviewed and activated soon.',
       });
       setMode('login');
-      setPassword('');
-      setFullName('');
     } catch (error: any) {
       toast({
-        title: lang === 'ar' ? 'خطأ في التسجيل' : 'Signup Error',
+        title: lang === 'ar' ? 'خطأ' : 'Error',
         description: error.message,
         variant: 'destructive',
       });
@@ -63,7 +103,7 @@ const LoginPage = () => {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-background p-4">
-      <div className="w-full max-w-md space-y-6">
+      <div className="w-full max-w-xl space-y-6">
         <div className="text-center space-y-2">
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-primary/10 mb-4">
             <Stethoscope className="w-8 h-8 text-primary" />
@@ -76,26 +116,26 @@ const LoginPage = () => {
           <CardHeader>
             <CardTitle>
               {mode === 'login'
-                ? lang === 'ar' ? 'تسجيل الدخول' : 'Login'
-                : lang === 'ar' ? 'إنشاء حساب جديد' : 'Create Account'}
+                ? lang === 'ar' ? 'تسجيل الدخول' : 'Sign In'
+                : lang === 'ar' ? 'تسجيل منشأة جديدة' : 'Register New Facility'}
             </CardTitle>
           </CardHeader>
           <CardContent>
             <Tabs value={mode} onValueChange={(v) => setMode(v as any)} className="mb-4">
               <TabsList className="grid grid-cols-2 w-full">
                 <TabsTrigger value="login">{lang === 'ar' ? 'دخول' : 'Login'}</TabsTrigger>
-                <TabsTrigger value="signup">{lang === 'ar' ? 'تسجيل جديد' : 'Sign Up'}</TabsTrigger>
+                <TabsTrigger value="register">{lang === 'ar' ? 'تسجيل منشأة' : 'Register Facility'}</TabsTrigger>
               </TabsList>
 
               <TabsContent value="login">
                 <form onSubmit={handleLogin} className="space-y-4 mt-4">
                   <div className="space-y-2">
-                    <Label htmlFor="email">{t('email')}</Label>
-                    <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required dir="ltr" />
+                    <Label>{t('email')}</Label>
+                    <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required dir="ltr" />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="password">{t('password')}</Label>
-                    <Input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required dir="ltr" />
+                    <Label>{t('password')}</Label>
+                    <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required dir="ltr" />
                   </div>
                   <Button type="submit" className="w-full" disabled={loading}>
                     {loading ? t('loading') : t('login')}
@@ -103,27 +143,68 @@ const LoginPage = () => {
                 </form>
               </TabsContent>
 
-              <TabsContent value="signup">
-                <form onSubmit={handleSignup} className="space-y-4 mt-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="fullName">{lang === 'ar' ? 'الاسم الكامل' : 'Full Name'}</Label>
-                    <Input id="fullName" value={fullName} onChange={(e) => setFullName(e.target.value)} required />
+              <TabsContent value="register">
+                <form onSubmit={handleRegisterFacility} className="space-y-4 mt-4">
+                  <div className="text-sm font-semibold text-muted-foreground">
+                    {lang === 'ar' ? '۱. بيانات المنشأة الصحية' : '1. Facility Information'}
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-2">
+                      <Label>{lang === 'ar' ? 'الاسم (عربي)' : 'Name (Arabic)'}</Label>
+                      <Input value={orgNameAr} onChange={(e) => setOrgNameAr(e.target.value)} required />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>{lang === 'ar' ? 'الاسم (إنجليزي)' : 'Name (English)'}</Label>
+                      <Input value={orgNameEn} onChange={(e) => setOrgNameEn(e.target.value)} dir="ltr" />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-2">
+                      <Label>{lang === 'ar' ? 'النوع' : 'Type'}</Label>
+                      <Select value={orgType} onValueChange={setOrgType}>
+                        <SelectTrigger><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="hospital">{t('hospital')}</SelectItem>
+                          <SelectItem value="clinic">{t('clinic')}</SelectItem>
+                          <SelectItem value="health_center">{t('health_center')}</SelectItem>
+                          <SelectItem value="medical_complex">{t('medical_complex')}</SelectItem>
+                          <SelectItem value="pharmacy">{t('pharmacy')}</SelectItem>
+                          <SelectItem value="laboratory">{t('laboratory')}</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label>{lang === 'ar' ? 'الهاتف' : 'Phone'}</Label>
+                      <Input value={orgPhone} onChange={(e) => setOrgPhone(e.target.value)} dir="ltr" />
+                    </div>
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="signup-email">{t('email')}</Label>
-                    <Input id="signup-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required dir="ltr" />
+                    <Label>{lang === 'ar' ? 'الموقع' : 'Location'}</Label>
+                    <Input value={orgLocAr} onChange={(e) => setOrgLocAr(e.target.value)} />
+                  </div>
+
+                  <div className="text-sm font-semibold text-muted-foreground pt-2">
+                    {lang === 'ar' ? '۲. بيانات مدير المنشأة' : '2. Facility Admin Account'}
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="signup-password">{t('password')}</Label>
-                    <Input id="signup-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required dir="ltr" minLength={6} />
+                    <Label>{lang === 'ar' ? 'الاسم الكامل' : 'Full Name'}</Label>
+                    <Input value={adminName} onChange={(e) => setAdminName(e.target.value)} required />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>{t('email')}</Label>
+                    <Input type="email" value={adminEmail} onChange={(e) => setAdminEmail(e.target.value)} required dir="ltr" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>{t('password')}</Label>
+                    <Input type="password" value={adminPassword} onChange={(e) => setAdminPassword(e.target.value)} required dir="ltr" minLength={6} />
                   </div>
                   <p className="text-xs text-muted-foreground">
                     {lang === 'ar'
-                      ? 'سيتم تفعيل حسابك بعد موافقة مدير النظام.'
-                      : 'Your account will be activated after admin approval.'}
+                      ? 'سيتم تفعيل المنشأة من قبل الإدارة العامة قبل تمكين الدخول.'
+                      : 'Your facility will be activated by the super admin before login is enabled.'}
                   </p>
                   <Button type="submit" className="w-full" disabled={loading}>
-                    {loading ? t('loading') : (lang === 'ar' ? 'إنشاء حساب' : 'Create Account')}
+                    {loading ? t('loading') : (lang === 'ar' ? 'إرسال طلب التسجيل' : 'Submit Registration')}
                   </Button>
                 </form>
               </TabsContent>

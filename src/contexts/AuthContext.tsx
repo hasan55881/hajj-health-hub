@@ -1,11 +1,12 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import type { User } from '@supabase/supabase-js';
+import type { AppRole } from '@/lib/roles';
 
 interface AuthContextType {
   user: User | null;
   profile: any;
-  userRole: 'admin' | 'staff' | null;
+  userRole: AppRole | null;
   organizationId: string | null;
   accountStatus: 'pending' | 'approved' | 'rejected' | null;
   loading: boolean;
@@ -19,7 +20,7 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<any>(null);
-  const [userRole, setUserRole] = useState<'admin' | 'staff' | null>(null);
+  const [userRole, setUserRole] = useState<AppRole | null>(null);
   const [organizationId, setOrganizationId] = useState<string | null>(null);
   const [accountStatus, setAccountStatus] = useState<'pending' | 'approved' | 'rejected' | null>(null);
   const [loading, setLoading] = useState(true);
@@ -37,7 +38,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         setAccountStatus((profileRes.data as any).status ?? 'pending');
       }
       if (roleRes.data) {
-        setUserRole(roleRes.data.role as 'admin' | 'staff');
+        setUserRole(roleRes.data.role as AppRole);
       }
     } catch (err) {
       console.error('Error fetching user data:', err);

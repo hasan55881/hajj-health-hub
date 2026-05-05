@@ -17,6 +17,7 @@ import PrescriptionsPage from "./pages/PrescriptionsPage";
 import NotificationsPage from "./pages/NotificationsPage";
 import ReferralsPage from "./pages/ReferralsPage";
 import MapPage from "./pages/MapPage";
+import QueuePage from "./pages/QueuePage";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -25,7 +26,7 @@ const ProtectedRoute = ({ children, adminOnly = false }: { children: React.React
   const { user, loading, userRole } = useAuth();
   if (loading) return <div className="min-h-screen flex items-center justify-center text-muted-foreground">Loading...</div>;
   if (!user) return <Navigate to="/login" replace />;
-  if (adminOnly && userRole !== 'admin') return <Navigate to="/dashboard" replace />;
+  if (adminOnly && userRole !== 'admin' && userRole !== 'facility_admin') return <Navigate to="/dashboard" replace />;
   return <>{children}</>;
 };
 
@@ -58,6 +59,7 @@ const App = () => (
                 <Route path="/referrals" element={<ReferralsPage />} />
                 <Route path="/map" element={<MapPage />} />
                 <Route path="/notifications" element={<NotificationsPage />} />
+                <Route path="/queue" element={<QueuePage />} />
               </Route>
               <Route path="*" element={<NotFound />} />
             </Routes>
