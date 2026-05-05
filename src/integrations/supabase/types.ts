@@ -105,8 +105,9 @@ export type Database = {
           name_ar: string
           name_en: string
           organization_id: string
-          specialty_ar: string
-          specialty_en: string
+          specialty_ar: string | null
+          specialty_en: string | null
+          user_id: string | null
         }
         Insert: {
           created_at?: string | null
@@ -115,8 +116,9 @@ export type Database = {
           name_ar: string
           name_en: string
           organization_id: string
-          specialty_ar: string
-          specialty_en: string
+          specialty_ar?: string | null
+          specialty_en?: string | null
+          user_id?: string | null
         }
         Update: {
           created_at?: string | null
@@ -125,8 +127,9 @@ export type Database = {
           name_ar?: string
           name_en?: string
           organization_id?: string
-          specialty_ar?: string
-          specialty_en?: string
+          specialty_ar?: string | null
+          specialty_en?: string | null
+          user_id?: string | null
         }
         Relationships: [
           {
