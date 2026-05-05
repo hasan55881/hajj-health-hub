@@ -18,13 +18,24 @@ import SearchableCombobox from '@/components/SearchableCombobox';
 import { icdCodes } from '@/data/icdCodes';
 import { medications } from '@/data/medications';
 import { caseTypes } from '@/data/caseTypes';
+import { canPerform } from '@/lib/roles';
 
 const PatientDetailsPage = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const { t, lang, isRTL } = useLanguage();
   const { user, organizationId, userRole } = useAuth();
-  const canAddVitals = userRole === 'nurse' || userRole === 'doctor' || userRole === 'admin' || userRole === 'facility_admin';
+  const canAddVisit = canPerform(userRole, 'addVisit');
+  const canCloseVisit = canPerform(userRole, 'closeVisit');
+  const canAddVitals = canPerform(userRole, 'addVitals');
+  const canAddDiagnosis = canPerform(userRole, 'addDiagnosis');
+  const canAddPrescription = canPerform(userRole, 'addPrescription');
+  const canAddLabRequest = canPerform(userRole, 'addLabRequest');
+  const canUpdateLabRequest = canPerform(userRole, 'updateLabRequest');
+  const canAddRadiologyRequest = canPerform(userRole, 'addRadiologyRequest');
+  const canUpdateRadiologyRequest = canPerform(userRole, 'updateRadiologyRequest');
+  const canAddReferral = canPerform(userRole, 'addReferral');
+  const canCompleteCase = canPerform(userRole, 'completeCase');
   const { toast } = useToast();
 
   const [patient, setPatient] = useState<any>(null);
@@ -82,7 +93,7 @@ const PatientDetailsPage = () => {
   };
 
   const toggleCaseCompleted = async () => {
-    if (!patient) return;
+    if (!patient || !canCompleteCase) return;
     const newVal = !patient.case_completed;
     await supabase.from('patients').update({ case_completed: newVal } as any).eq('id', id!);
     setPatient({ ...patient, case_completed: newVal });
@@ -91,7 +102,7 @@ const PatientDetailsPage = () => {
 
   const addVisit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user || !organizationId) return;
+    if (!user || !organizationId || !canAddVisit) return;
     const { error } = await supabase.from('visits').insert({ patient_id: id!, organization_id: organizationId, doctor_id: visitForm.doctor_id || null, visit_type: visitForm.visit_type, chief_complaint_ar: visitForm.chief_complaint_ar || null, chief_complaint_en: visitForm.chief_complaint_en || null, visit_notes: visitForm.visit_notes || null, created_by: user.id });
     if (error) { toast({ title: 'Error', description: error.message, variant: 'destructive' }); return; }
     toast({ title: lang === 'ar' ? 'تم إضافة الزيارة' : 'Visit added' });
@@ -101,13 +112,14 @@ const PatientDetailsPage = () => {
   };
 
   const endVisit = async (visitId: string) => {
+    if (!canCloseVisit) return;
     await supabase.from('visits').update({ status: 'completed' }).eq('id', visitId);
     fetchAll();
   };
 
   const addVitals = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user || !organizationId) return;
+    if (!user || !organizationId || !canAddVitals) return;
     const { error } = await supabase.from('vital_signs').insert({
       patient_id: id!, temperature: vitalsForm.temperature ? parseFloat(vitalsForm.temperature) : null,
       blood_pressure_systolic: vitalsForm.bp_sys ? parseInt(vitalsForm.bp_sys) : null,
@@ -128,7 +140,7 @@ const PatientDetailsPage = () => {
 
   const addDiagnosis = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user || !organizationId) return;
+    if (!user || !organizationId || !canAddDiagnosis) return;
     const { error } = await supabase.from('diagnoses').insert({
       patient_id: id!, diagnosis_ar: diagForm.diagnosis_ar, diagnosis_en: diagForm.diagnosis_en || null,
       icd_code: diagForm.icd_code || null, severity: diagForm.severity,
@@ -145,7 +157,7 @@ const PatientDetailsPage = () => {
 
   const addPrescription = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user || !organizationId) return;
+    if (!user || !organizationId || !canAddPrescription) return;
     const { error } = await supabase.from('prescriptions').insert({
       patient_id: id!, organization_id: organizationId, doctor_id: prescForm.doctor_id || null,
       diagnosis_id: prescForm.diagnosis_id || null, prescribed_by: user.id,
@@ -163,7 +175,7 @@ const PatientDetailsPage = () => {
 
   const addLabRequest = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user || !organizationId) return;
+    if (!user || !organizationId || !canAddLabRequest) return;
     const { error } = await supabase.from('lab_requests').insert({ patient_id: id!, test_name_ar: labForm.test_name_ar, test_name_en: labForm.test_name_en || null, notes: labForm.notes || null, requested_by: user.id, organization_id: organizationId });
     if (error) { toast({ title: 'Error', description: error.message, variant: 'destructive' }); return; }
     toast({ title: lang === 'ar' ? 'تم الطلب' : 'Requested' });
@@ -174,7 +186,7 @@ const PatientDetailsPage = () => {
 
   const addRadiologyRequest = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user || !organizationId) return;
+    if (!user || !organizationId || !canAddRadiologyRequest) return;
     const { error } = await supabase.from('radiology_requests').insert({ patient_id: id!, scan_type_ar: radioForm.scan_type_ar, scan_type_en: radioForm.scan_type_en || null, body_part_ar: radioForm.body_part_ar || null, body_part_en: radioForm.body_part_en || null, notes: radioForm.notes || null, requested_by: user.id, organization_id: organizationId });
     if (error) { toast({ title: 'Error', description: error.message, variant: 'destructive' }); return; }
     toast({ title: lang === 'ar' ? 'تم الطلب' : 'Requested' });
@@ -183,12 +195,12 @@ const PatientDetailsPage = () => {
     fetchAll();
   };
 
-  const updateLabStatus = async (labId: string, status: string) => { await supabase.from('lab_requests').update({ status: status as any }).eq('id', labId); fetchAll(); };
-  const updateRadioStatus = async (radioId: string, status: string) => { await supabase.from('radiology_requests').update({ status: status as any }).eq('id', radioId); fetchAll(); };
+  const updateLabStatus = async (labId: string, status: string) => { if (!canUpdateLabRequest) return; await supabase.from('lab_requests').update({ status: status as any }).eq('id', labId); fetchAll(); };
+  const updateRadioStatus = async (radioId: string, status: string) => { if (!canUpdateRadiologyRequest) return; await supabase.from('radiology_requests').update({ status: status as any }).eq('id', radioId); fetchAll(); };
 
   const addReferral = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user || !organizationId) return;
+    if (!user || !organizationId || !canAddReferral) return;
     const { error } = await supabase.from('referrals').insert({
       patient_id: id!, from_organization_id: organizationId,
       to_organization_id: referralForm.to_organization_id,
@@ -246,9 +258,11 @@ const PatientDetailsPage = () => {
           </div>
           <p className="text-muted-foreground text-sm">{t('passportNumber')}: {patient.passport_number} | {t('nuskNumber')}: {patient.nusk_number}</p>
         </div>
-        <Button variant={patient.case_completed ? 'outline' : 'default'} size="sm" onClick={toggleCaseCompleted} className="gap-1">
-          {patient.case_completed ? <><CircleX className="w-4 h-4" />{t('markIncomplete')}</> : <><CircleCheck className="w-4 h-4" />{t('markComplete')}</>}
-        </Button>
+        {canCompleteCase && (
+          <Button variant={patient.case_completed ? 'outline' : 'default'} size="sm" onClick={toggleCaseCompleted} className="gap-1">
+            {patient.case_completed ? <><CircleX className="w-4 h-4" />{t('markIncomplete')}</> : <><CircleCheck className="w-4 h-4" />{t('markComplete')}</>}
+          </Button>
+        )}
       </div>
 
       {/* Patient Info */}
@@ -426,7 +440,7 @@ const PatientDetailsPage = () => {
         <TabsContent value="visits" className="space-y-4">
           <div className="flex justify-between items-center">
             <p className="text-sm text-muted-foreground">{t('visitHistory')} - {t('allOrganizations')}</p>
-            <Dialog open={visitOpen} onOpenChange={setVisitOpen}>
+            {canAddVisit && <Dialog open={visitOpen} onOpenChange={setVisitOpen}>
               <DialogTrigger asChild><Button size="sm"><Plus className="w-4 h-4 me-1" />{t('addVisit')}</Button></DialogTrigger>
               <DialogContent className="max-w-lg">
                 <DialogHeader><DialogTitle>{t('addVisit')}</DialogTitle></DialogHeader>
@@ -456,7 +470,7 @@ const PatientDetailsPage = () => {
                   </div>
                 </form>
               </DialogContent>
-            </Dialog>
+            </Dialog>}
           </div>
           {visits.length === 0 ? <p className="text-muted-foreground text-center py-8">{t('noData')}</p> : (
             <div className="space-y-3">
@@ -476,7 +490,7 @@ const PatientDetailsPage = () => {
                       </div>
                       <div className="flex items-center gap-2">
                         <Badge className={v.status === 'active' ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'}>{v.status === 'active' ? t('visitActive') : t('visitCompleted')}</Badge>
-                        {v.status === 'active' && <Button size="sm" variant="outline" onClick={() => endVisit(v.id)}><CheckCircle className="w-3 h-3 me-1" />{t('endVisit')}</Button>}
+                        {v.status === 'active' && canCloseVisit && <Button size="sm" variant="outline" onClick={() => endVisit(v.id)}><CheckCircle className="w-3 h-3 me-1" />{t('endVisit')}</Button>}
                       </div>
                     </div>
                     {v.doctors && <p className="text-sm text-muted-foreground">🩺 {lang === 'ar' ? v.doctors.name_ar : v.doctors.name_en}</p>}
@@ -547,7 +561,7 @@ const PatientDetailsPage = () => {
 
         {/* DIAGNOSIS */}
         <TabsContent value="diagnosis" className="space-y-4">
-          <div className="flex justify-end">
+          {canAddDiagnosis && <div className="flex justify-end">
             <Dialog open={diagnosisOpen} onOpenChange={setDiagnosisOpen}>
               <DialogTrigger asChild><Button size="sm"><Plus className="w-4 h-4 me-1" />{t('addDiagnosis')}</Button></DialogTrigger>
               <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
@@ -604,7 +618,7 @@ const PatientDetailsPage = () => {
                 </form>
               </DialogContent>
             </Dialog>
-          </div>
+          </div>}
           {diagnoses.length === 0 ? <p className="text-muted-foreground text-center py-8">{t('noData')}</p> : (
             <div className="space-y-3">
               {diagnoses.map(d => {
@@ -638,7 +652,7 @@ const PatientDetailsPage = () => {
 
         {/* PRESCRIPTIONS */}
         <TabsContent value="prescriptions" className="space-y-4">
-          <div className="flex justify-end">
+          {canAddPrescription && <div className="flex justify-end">
             <Dialog open={prescriptionOpen} onOpenChange={setPrescriptionOpen}>
               <DialogTrigger asChild><Button size="sm"><Plus className="w-4 h-4 me-1" />{t('addPrescription')}</Button></DialogTrigger>
               <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
@@ -699,7 +713,7 @@ const PatientDetailsPage = () => {
                 </form>
               </DialogContent>
             </Dialog>
-          </div>
+          </div>}
           {prescriptions.length === 0 ? <p className="text-muted-foreground text-center py-8">{t('noData')}</p> : (
             <div className="space-y-3">
               {prescriptions.map(p => (
@@ -727,7 +741,7 @@ const PatientDetailsPage = () => {
 
         {/* LAB */}
         <TabsContent value="lab" className="space-y-4">
-          <div className="flex justify-end">
+          {canAddLabRequest && <div className="flex justify-end">
             <Dialog open={labOpen} onOpenChange={setLabOpen}>
               <DialogTrigger asChild><Button size="sm"><Plus className="w-4 h-4 me-1" />{t('addLabRequest')}</Button></DialogTrigger>
               <DialogContent className="max-w-lg">
@@ -745,7 +759,7 @@ const PatientDetailsPage = () => {
                 </form>
               </DialogContent>
             </Dialog>
-          </div>
+          </div>}
           {labRequests.length === 0 ? <p className="text-muted-foreground text-center py-8">{t('noData')}</p> : (
             <div className="space-y-3">
               {labRequests.map(l => (
@@ -758,10 +772,12 @@ const PatientDetailsPage = () => {
                       <p className="font-medium">{lang === 'ar' ? l.test_name_ar : (l.test_name_en || l.test_name_ar)}</p>
                       <div className="flex items-center gap-2">
                         <Badge className={statusColors[l.status || 'pending']}>{t((l.status || 'pending') as any)}</Badge>
-                        <Select value={l.status} onValueChange={v => updateLabStatus(l.id, v)}>
-                          <SelectTrigger className="h-7 w-auto text-xs"><SelectValue /></SelectTrigger>
-                          <SelectContent>{['pending', 'in_progress', 'completed', 'cancelled'].map(s => <SelectItem key={s} value={s}>{t(s as any)}</SelectItem>)}</SelectContent>
-                        </Select>
+                        {canUpdateLabRequest && (
+                          <Select value={l.status} onValueChange={v => updateLabStatus(l.id, v)}>
+                            <SelectTrigger className="h-7 w-auto text-xs"><SelectValue /></SelectTrigger>
+                            <SelectContent>{['pending', 'in_progress', 'completed', 'cancelled'].map(s => <SelectItem key={s} value={s}>{t(s as any)}</SelectItem>)}</SelectContent>
+                          </Select>
+                        )}
                       </div>
                     </div>
                     {l.notes && <p className="text-sm text-muted-foreground">{l.notes}</p>}
@@ -775,7 +791,7 @@ const PatientDetailsPage = () => {
 
         {/* RADIOLOGY */}
         <TabsContent value="radiology" className="space-y-4">
-          <div className="flex justify-end">
+          {canAddRadiologyRequest && <div className="flex justify-end">
             <Dialog open={radiologyOpen} onOpenChange={setRadiologyOpen}>
               <DialogTrigger asChild><Button size="sm"><Plus className="w-4 h-4 me-1" />{t('addRadiologyRequest')}</Button></DialogTrigger>
               <DialogContent className="max-w-lg">
@@ -797,7 +813,7 @@ const PatientDetailsPage = () => {
                 </form>
               </DialogContent>
             </Dialog>
-          </div>
+          </div>}
           {radiologyRequests.length === 0 ? <p className="text-muted-foreground text-center py-8">{t('noData')}</p> : (
             <div className="space-y-3">
               {radiologyRequests.map(r => (
@@ -813,10 +829,12 @@ const PatientDetailsPage = () => {
                       </div>
                       <div className="flex items-center gap-2">
                         <Badge className={statusColors[r.status || 'pending']}>{t((r.status || 'pending') as any)}</Badge>
-                        <Select value={r.status} onValueChange={v => updateRadioStatus(r.id, v)}>
-                          <SelectTrigger className="h-7 w-auto text-xs"><SelectValue /></SelectTrigger>
-                          <SelectContent>{['pending', 'in_progress', 'completed', 'cancelled'].map(s => <SelectItem key={s} value={s}>{t(s as any)}</SelectItem>)}</SelectContent>
-                        </Select>
+                        {canUpdateRadiologyRequest && (
+                          <Select value={r.status} onValueChange={v => updateRadioStatus(r.id, v)}>
+                            <SelectTrigger className="h-7 w-auto text-xs"><SelectValue /></SelectTrigger>
+                            <SelectContent>{['pending', 'in_progress', 'completed', 'cancelled'].map(s => <SelectItem key={s} value={s}>{t(s as any)}</SelectItem>)}</SelectContent>
+                          </Select>
+                        )}
                       </div>
                     </div>
                     {r.notes && <p className="text-sm text-muted-foreground">{r.notes}</p>}
@@ -832,7 +850,7 @@ const PatientDetailsPage = () => {
         <TabsContent value="referrals" className="space-y-4">
           <div className="flex justify-between items-center">
             <p className="text-sm text-muted-foreground">{t('referralSubtitle')}</p>
-            {organizationId && (
+            {organizationId && canAddReferral && (
               <Dialog open={referralOpen} onOpenChange={setReferralOpen}>
                 <DialogTrigger asChild><Button size="sm"><ArrowRightLeft className="w-4 h-4 me-1" />{t('addReferral')}</Button></DialogTrigger>
                 <DialogContent className="max-w-lg">
