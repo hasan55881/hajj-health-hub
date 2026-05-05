@@ -7,8 +7,10 @@ interface AuthContextType {
   profile: any;
   userRole: 'admin' | 'staff' | null;
   organizationId: string | null;
+  accountStatus: 'pending' | 'approved' | 'rejected' | null;
   loading: boolean;
   signIn: (email: string, password: string) => Promise<void>;
+  signUp: (email: string, password: string, fullName: string) => Promise<void>;
   signOut: () => Promise<void>;
 }
 
@@ -19,18 +21,20 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [profile, setProfile] = useState<any>(null);
   const [userRole, setUserRole] = useState<'admin' | 'staff' | null>(null);
   const [organizationId, setOrganizationId] = useState<string | null>(null);
+  const [accountStatus, setAccountStatus] = useState<'pending' | 'approved' | 'rejected' | null>(null);
   const [loading, setLoading] = useState(true);
 
   const fetchUserData = async (userId: string) => {
     try {
       const [profileRes, roleRes] = await Promise.all([
-        supabase.from('profiles').select('*').eq('user_id', userId).single(),
-        supabase.from('user_roles').select('role').eq('user_id', userId).single(),
+        supabase.from('profiles').select('*').eq('user_id', userId).maybeSingle(),
+        supabase.from('user_roles').select('role').eq('user_id', userId).maybeSingle(),
       ]);
-      
+
       if (profileRes.data) {
         setProfile(profileRes.data);
         setOrganizationId(profileRes.data.organization_id);
+        setAccountStatus((profileRes.data as any).status ?? 'pending');
       }
       if (roleRes.data) {
         setUserRole(roleRes.data.role as 'admin' | 'staff');
@@ -51,6 +55,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           setProfile(null);
           setUserRole(null);
           setOrganizationId(null);
+          setAccountStatus(null);
         }
         setLoading(false);
       }
@@ -68,8 +73,36 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   const signIn = async (email: string, password: string) => {
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) throw error;
+    // Check status
+    if (data.user) {
+      const { data: prof } = await supabase.from('profiles').select('status').eq('user_id', data.user.id).maybeSingle();
+      const status = (prof as any)?.status;
+      if (status === 'pending') {
+        await supabase.auth.signOut();
+        throw new Error('حسابك قيد المراجعة من قبل المدير. يرجى الانتظار حتى يتم تفعيله.');
+      }
+      if (status === 'rejected') {
+        await supabase.auth.signOut();
+        throw new Error('تم رفض حسابك. يرجى التواصل مع المدير.');
+      }
+    }
+  };
+
+  const signUp = async (email: string, password: string, fullName: string) => {
+    const redirectUrl = `${window.location.origin}/`;
+    const { error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        emailRedirectTo: redirectUrl,
+        data: { full_name: fullName },
+      },
+    });
+    if (error) throw error;
+    // Sign out immediately so user must wait for approval
+    await supabase.auth.signOut();
   };
 
   const signOut = async () => {
@@ -77,7 +110,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ user, profile, userRole, organizationId, loading, signIn, signOut }}>
+    <AuthContext.Provider value={{ user, profile, userRole, organizationId, accountStatus, loading, signIn, signUp, signOut }}>
       {children}
     </AuthContext.Provider>
   );
