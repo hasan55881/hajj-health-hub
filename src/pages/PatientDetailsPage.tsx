@@ -23,7 +23,8 @@ const PatientDetailsPage = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const { t, lang, isRTL } = useLanguage();
-  const { user, organizationId } = useAuth();
+  const { user, organizationId, userRole } = useAuth();
+  const canAddVitals = userRole === 'nurse' || userRole === 'doctor' || userRole === 'admin' || userRole === 'facility_admin';
   const { toast } = useToast();
 
   const [patient, setPatient] = useState<any>(null);
