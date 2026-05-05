@@ -85,10 +85,19 @@ const UsersPage = () => {
       // Auto-approve since facility admin is creating the account
       if (data.user) {
         await supabase.from('profiles').update({ status: 'approved' as any }).eq('user_id', data.user.id);
+        // If doctor role, update the auto-created doctor record with specialty
+        if (form.role === 'doctor' && (form.specialty_ar || form.specialty_en)) {
+          await supabase.from('doctors').update({
+            specialty_ar: form.specialty_ar,
+            specialty_en: form.specialty_en,
+            name_ar: form.full_name,
+            name_en: form.full_name,
+          }).eq('user_id', data.user.id);
+        }
       }
       toast({ title: lang === 'ar' ? 'تمت إضافة الموظف' : 'Staff added' });
       setOpen(false);
-      setForm({ email: '', password: '', full_name: '', role: 'receptionist' });
+      setForm({ email: '', password: '', full_name: '', role: 'receptionist', specialty_ar: '', specialty_en: '' });
       fetchStaff();
     } catch (err: any) {
       toast({ title: 'Error', description: err.message, variant: 'destructive' });
