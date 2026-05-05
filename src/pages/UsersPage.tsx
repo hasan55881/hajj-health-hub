@@ -104,10 +104,11 @@ const UsersPage = () => {
     }
   };
 
-  const changeRole = async (userId: string, role: AppRole) => {
+  const changeRole = async (userId: string, role: AppRole, fullName?: string) => {
     await supabase.from('user_roles').delete().eq('user_id', userId);
     const { error } = await supabase.from('user_roles').insert({ user_id: userId, role: role as any });
     if (error) return toast({ title: 'Error', description: error.message, variant: 'destructive' });
+    // Trigger handles doctor record creation/deactivation, just refresh
     toast({ title: lang === 'ar' ? 'تم تحديث الصلاحية' : 'Role updated' });
     fetchStaff();
   };
