@@ -63,3 +63,25 @@ export const NEXT_STAGE: Record<QueueStage, QueueStage> = {
 
 export const isClinicalRole = (r: AppRole | null) =>
   r === 'doctor' || r === 'nurse' || r === 'pharmacist' || r === 'lab_tech' || r === 'radiology_tech';
+
+const admins: AppRole[] = ['admin', 'facility_admin'];
+
+export const ROLE_ACTIONS = {
+  registerPatient: [...admins, 'receptionist'],
+  addVisit: [...admins, 'receptionist'],
+  closeVisit: [...admins, 'doctor', 'pharmacist'],
+  addVitals: [...admins, 'nurse', 'doctor'],
+  addDiagnosis: [...admins, 'doctor'],
+  addPrescription: [...admins, 'doctor'],
+  addLabRequest: [...admins, 'doctor'],
+  updateLabRequest: [...admins, 'lab_tech'],
+  addRadiologyRequest: [...admins, 'doctor'],
+  updateRadiologyRequest: [...admins, 'radiology_tech'],
+  addReferral: [...admins, 'doctor'],
+  completeCase: [...admins, 'doctor', 'pharmacist'],
+} satisfies Record<string, AppRole[]>;
+
+export type RoleAction = keyof typeof ROLE_ACTIONS;
+
+export const canPerform = (role: AppRole | null, action: RoleAction) =>
+  Boolean(role && ROLE_ACTIONS[action].includes(role));
