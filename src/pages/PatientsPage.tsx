@@ -12,12 +12,14 @@ import { Plus, Search, Eye, CheckCircle, AlertCircle, UserCheck } from 'lucide-r
 import { useToast } from '@/hooks/use-toast';
 import { useNavigate } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
+import { canPerform } from '@/lib/roles';
 
 const PatientsPage = () => {
   const { t, lang } = useLanguage();
   const { user, organizationId, userRole } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
+  const canRegisterPatient = canPerform(userRole, 'registerPatient');
   const [patients, setPatients] = useState<any[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [open, setOpen] = useState(false);
@@ -70,7 +72,7 @@ const PatientsPage = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user || !organizationId) {
+    if (!user || !organizationId || !canRegisterPatient) {
       toast({ title: lang === 'ar' ? 'خطأ' : 'Error', description: lang === 'ar' ? 'لم يتم تحديد الجهة' : 'Organization not set', variant: 'destructive' });
       return;
     }
@@ -125,7 +127,7 @@ const PatientsPage = () => {
             <Search className="w-4 h-4 absolute top-3 start-3 text-muted-foreground" />
             <Input placeholder={t('search')} value={searchTerm} onChange={e => setSearchTerm(e.target.value)} className="ps-9 w-64" />
           </div>
-          {organizationId && (
+          {organizationId && canRegisterPatient && (
             <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) resetForm(); }}>
               <DialogTrigger asChild>
                 <Button><Plus className="w-4 h-4 me-2" />{t('addPatient')}</Button>
