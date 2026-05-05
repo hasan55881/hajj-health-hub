@@ -213,6 +213,21 @@ const UsersPage = () => {
                     </SelectContent>
                   </Select>
                 </div>
+                {form.role === 'doctor' && (
+                  <div className="grid grid-cols-2 gap-3 p-3 rounded-lg border bg-muted/30">
+                    <div className="space-y-2 col-span-2 text-xs text-muted-foreground">
+                      {lang === 'ar' ? 'سيُضاف الطبيب تلقائياً لقائمة الأطباء' : 'Doctor will be added automatically to the doctors list'}
+                    </div>
+                    <div className="space-y-2">
+                      <Label>{lang === 'ar' ? 'التخصص (عربي)' : 'Specialty (AR)'}</Label>
+                      <Input value={form.specialty_ar} onChange={(e) => setForm({ ...form, specialty_ar: e.target.value })} placeholder={lang === 'ar' ? 'مثال: باطنية' : ''} />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>{lang === 'ar' ? 'التخصص (إنجليزي)' : 'Specialty (EN)'}</Label>
+                      <Input value={form.specialty_en} onChange={(e) => setForm({ ...form, specialty_en: e.target.value })} placeholder="e.g. Internal Medicine" dir="ltr" />
+                    </div>
+                  </div>
+                )}
                 <div className="flex gap-2 justify-end">
                   <Button type="button" variant="outline" onClick={() => setOpen(false)}>{t('cancel')}</Button>
                   <Button type="submit">{t('save')}</Button>
