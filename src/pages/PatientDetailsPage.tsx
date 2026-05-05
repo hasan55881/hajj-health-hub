@@ -258,9 +258,11 @@ const PatientDetailsPage = () => {
           </div>
           <p className="text-muted-foreground text-sm">{t('passportNumber')}: {patient.passport_number} | {t('nuskNumber')}: {patient.nusk_number}</p>
         </div>
-        <Button variant={patient.case_completed ? 'outline' : 'default'} size="sm" onClick={toggleCaseCompleted} className="gap-1">
-          {patient.case_completed ? <><CircleX className="w-4 h-4" />{t('markIncomplete')}</> : <><CircleCheck className="w-4 h-4" />{t('markComplete')}</>}
-        </Button>
+        {canCompleteCase && (
+          <Button variant={patient.case_completed ? 'outline' : 'default'} size="sm" onClick={toggleCaseCompleted} className="gap-1">
+            {patient.case_completed ? <><CircleX className="w-4 h-4" />{t('markIncomplete')}</> : <><CircleCheck className="w-4 h-4" />{t('markComplete')}</>}
+          </Button>
+        )}
       </div>
 
       {/* Patient Info */}
@@ -438,7 +440,7 @@ const PatientDetailsPage = () => {
         <TabsContent value="visits" className="space-y-4">
           <div className="flex justify-between items-center">
             <p className="text-sm text-muted-foreground">{t('visitHistory')} - {t('allOrganizations')}</p>
-            <Dialog open={visitOpen} onOpenChange={setVisitOpen}>
+            {canAddVisit && <Dialog open={visitOpen} onOpenChange={setVisitOpen}>
               <DialogTrigger asChild><Button size="sm"><Plus className="w-4 h-4 me-1" />{t('addVisit')}</Button></DialogTrigger>
               <DialogContent className="max-w-lg">
                 <DialogHeader><DialogTitle>{t('addVisit')}</DialogTitle></DialogHeader>
@@ -468,7 +470,7 @@ const PatientDetailsPage = () => {
                   </div>
                 </form>
               </DialogContent>
-            </Dialog>
+            </Dialog>}
           </div>
           {visits.length === 0 ? <p className="text-muted-foreground text-center py-8">{t('noData')}</p> : (
             <div className="space-y-3">
@@ -488,7 +490,7 @@ const PatientDetailsPage = () => {
                       </div>
                       <div className="flex items-center gap-2">
                         <Badge className={v.status === 'active' ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'}>{v.status === 'active' ? t('visitActive') : t('visitCompleted')}</Badge>
-                        {v.status === 'active' && <Button size="sm" variant="outline" onClick={() => endVisit(v.id)}><CheckCircle className="w-3 h-3 me-1" />{t('endVisit')}</Button>}
+                        {v.status === 'active' && canCloseVisit && <Button size="sm" variant="outline" onClick={() => endVisit(v.id)}><CheckCircle className="w-3 h-3 me-1" />{t('endVisit')}</Button>}
                       </div>
                     </div>
                     {v.doctors && <p className="text-sm text-muted-foreground">🩺 {lang === 'ar' ? v.doctors.name_ar : v.doctors.name_en}</p>}
