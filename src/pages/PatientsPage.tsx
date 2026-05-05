@@ -74,17 +74,27 @@ const PatientsPage = () => {
       toast({ title: lang === 'ar' ? 'خطأ' : 'Error', description: lang === 'ar' ? 'لم يتم تحديد الجهة' : 'Organization not set', variant: 'destructive' });
       return;
     }
-    const { error } = await supabase.from('patients').insert({
+    const { data: patient, error } = await supabase.from('patients').insert({
       full_name: form.full_name, passport_number: form.passport_number, nusk_number: form.nusk_number,
       nationality: form.nationality, age: parseInt(form.age), gender: form.gender as 'male' | 'female',
       phone: form.phone || null, blood_type: form.blood_type || null,
       allergies: form.allergies || null, chronic_diseases: form.chronic_diseases || null,
       registered_by: user.id, organization_id: organizationId,
-    });
+    }).select().single();
     if (error) {
       toast({ title: 'Error', description: error.message, variant: 'destructive' });
     } else {
-      toast({ title: lang === 'ar' ? 'تم تسجيل المريض بنجاح' : 'Patient registered' });
+      // Auto-create a visit and put it in the nurse queue (next station after reception)
+      await supabase.from('visits').insert({
+        patient_id: patient.id,
+        organization_id: organizationId,
+        created_by: user.id,
+        visit_type: 'outpatient',
+        status: 'active',
+        queue_stage: 'nurse' as any,
+        queue_entered_at: new Date().toISOString(),
+      });
+      toast({ title: lang === 'ar' ? 'تم تسجيل المريض وإضافته للطابور' : 'Patient registered & added to queue' });
       setOpen(false);
       resetForm();
       fetchPatients();
