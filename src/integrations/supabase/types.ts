@@ -285,6 +285,7 @@ export type Database = {
           name_ar: string
           name_en: string
           phone: string | null
+          status: Database["public"]["Enums"]["org_status"]
           type: Database["public"]["Enums"]["organization_type"]
           updated_at: string | null
         }
@@ -300,6 +301,7 @@ export type Database = {
           name_ar: string
           name_en: string
           phone?: string | null
+          status?: Database["public"]["Enums"]["org_status"]
           type: Database["public"]["Enums"]["organization_type"]
           updated_at?: string | null
         }
@@ -315,6 +317,7 @@ export type Database = {
           name_ar?: string
           name_en?: string
           phone?: string | null
+          status?: Database["public"]["Enums"]["org_status"]
           type?: Database["public"]["Enums"]["organization_type"]
           updated_at?: string | null
         }
@@ -702,6 +705,8 @@ export type Database = {
           id: string
           organization_id: string
           patient_id: string
+          queue_entered_at: string
+          queue_stage: Database["public"]["Enums"]["queue_stage"]
           status: string
           updated_at: string | null
           visit_notes: string | null
@@ -716,6 +721,8 @@ export type Database = {
           id?: string
           organization_id: string
           patient_id: string
+          queue_entered_at?: string
+          queue_stage?: Database["public"]["Enums"]["queue_stage"]
           status?: string
           updated_at?: string | null
           visit_notes?: string | null
@@ -730,6 +737,8 @@ export type Database = {
           id?: string
           organization_id?: string
           patient_id?: string
+          queue_entered_at?: string
+          queue_stage?: Database["public"]["Enums"]["queue_stage"]
           status?: string
           updated_at?: string | null
           visit_notes?: string | null
@@ -851,13 +860,23 @@ export type Database = {
     }
     Enums: {
       account_status: "pending" | "approved" | "rejected"
-      app_role: "admin" | "staff"
+      app_role:
+        | "admin"
+        | "staff"
+        | "facility_admin"
+        | "receptionist"
+        | "nurse"
+        | "doctor"
+        | "pharmacist"
+        | "lab_tech"
+        | "radiology_tech"
       gender: "male" | "female"
       notification_type:
         | "patient_transfer"
         | "lab_result"
         | "radiology_result"
         | "general"
+      org_status: "pending" | "approved" | "rejected"
       organization_type:
         | "hospital"
         | "clinic"
@@ -865,6 +884,14 @@ export type Database = {
         | "laboratory"
         | "health_center"
         | "medical_complex"
+      queue_stage:
+        | "reception"
+        | "nurse"
+        | "doctor"
+        | "pharmacy"
+        | "lab"
+        | "radiology"
+        | "completed"
       request_status: "pending" | "in_progress" | "completed" | "cancelled"
     }
     CompositeTypes: {
@@ -994,7 +1021,17 @@ export const Constants = {
   public: {
     Enums: {
       account_status: ["pending", "approved", "rejected"],
-      app_role: ["admin", "staff"],
+      app_role: [
+        "admin",
+        "staff",
+        "facility_admin",
+        "receptionist",
+        "nurse",
+        "doctor",
+        "pharmacist",
+        "lab_tech",
+        "radiology_tech",
+      ],
       gender: ["male", "female"],
       notification_type: [
         "patient_transfer",
@@ -1002,6 +1039,7 @@ export const Constants = {
         "radiology_result",
         "general",
       ],
+      org_status: ["pending", "approved", "rejected"],
       organization_type: [
         "hospital",
         "clinic",
@@ -1009,6 +1047,15 @@ export const Constants = {
         "laboratory",
         "health_center",
         "medical_complex",
+      ],
+      queue_stage: [
+        "reception",
+        "nurse",
+        "doctor",
+        "pharmacy",
+        "lab",
+        "radiology",
+        "completed",
       ],
       request_status: ["pending", "in_progress", "completed", "cancelled"],
     },
