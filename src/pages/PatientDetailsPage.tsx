@@ -119,7 +119,7 @@ const PatientDetailsPage = () => {
 
   const addVitals = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user || !organizationId) return;
+    if (!user || !organizationId || !canAddVitals) return;
     const { error } = await supabase.from('vital_signs').insert({
       patient_id: id!, temperature: vitalsForm.temperature ? parseFloat(vitalsForm.temperature) : null,
       blood_pressure_systolic: vitalsForm.bp_sys ? parseInt(vitalsForm.bp_sys) : null,
@@ -140,7 +140,7 @@ const PatientDetailsPage = () => {
 
   const addDiagnosis = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user || !organizationId) return;
+    if (!user || !organizationId || !canAddDiagnosis) return;
     const { error } = await supabase.from('diagnoses').insert({
       patient_id: id!, diagnosis_ar: diagForm.diagnosis_ar, diagnosis_en: diagForm.diagnosis_en || null,
       icd_code: diagForm.icd_code || null, severity: diagForm.severity,
@@ -157,7 +157,7 @@ const PatientDetailsPage = () => {
 
   const addPrescription = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user || !organizationId) return;
+    if (!user || !organizationId || !canAddPrescription) return;
     const { error } = await supabase.from('prescriptions').insert({
       patient_id: id!, organization_id: organizationId, doctor_id: prescForm.doctor_id || null,
       diagnosis_id: prescForm.diagnosis_id || null, prescribed_by: user.id,
@@ -175,7 +175,7 @@ const PatientDetailsPage = () => {
 
   const addLabRequest = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user || !organizationId) return;
+    if (!user || !organizationId || !canAddLabRequest) return;
     const { error } = await supabase.from('lab_requests').insert({ patient_id: id!, test_name_ar: labForm.test_name_ar, test_name_en: labForm.test_name_en || null, notes: labForm.notes || null, requested_by: user.id, organization_id: organizationId });
     if (error) { toast({ title: 'Error', description: error.message, variant: 'destructive' }); return; }
     toast({ title: lang === 'ar' ? 'تم الطلب' : 'Requested' });
@@ -186,7 +186,7 @@ const PatientDetailsPage = () => {
 
   const addRadiologyRequest = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user || !organizationId) return;
+    if (!user || !organizationId || !canAddRadiologyRequest) return;
     const { error } = await supabase.from('radiology_requests').insert({ patient_id: id!, scan_type_ar: radioForm.scan_type_ar, scan_type_en: radioForm.scan_type_en || null, body_part_ar: radioForm.body_part_ar || null, body_part_en: radioForm.body_part_en || null, notes: radioForm.notes || null, requested_by: user.id, organization_id: organizationId });
     if (error) { toast({ title: 'Error', description: error.message, variant: 'destructive' }); return; }
     toast({ title: lang === 'ar' ? 'تم الطلب' : 'Requested' });
@@ -195,12 +195,12 @@ const PatientDetailsPage = () => {
     fetchAll();
   };
 
-  const updateLabStatus = async (labId: string, status: string) => { await supabase.from('lab_requests').update({ status: status as any }).eq('id', labId); fetchAll(); };
-  const updateRadioStatus = async (radioId: string, status: string) => { await supabase.from('radiology_requests').update({ status: status as any }).eq('id', radioId); fetchAll(); };
+  const updateLabStatus = async (labId: string, status: string) => { if (!canUpdateLabRequest) return; await supabase.from('lab_requests').update({ status: status as any }).eq('id', labId); fetchAll(); };
+  const updateRadioStatus = async (radioId: string, status: string) => { if (!canUpdateRadiologyRequest) return; await supabase.from('radiology_requests').update({ status: status as any }).eq('id', radioId); fetchAll(); };
 
   const addReferral = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user || !organizationId) return;
+    if (!user || !organizationId || !canAddReferral) return;
     const { error } = await supabase.from('referrals').insert({
       patient_id: id!, from_organization_id: organizationId,
       to_organization_id: referralForm.to_organization_id,
