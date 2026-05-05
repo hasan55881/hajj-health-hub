@@ -26,7 +26,7 @@ const ProtectedRoute = ({ children, adminOnly = false }: { children: React.React
   const { user, loading, userRole } = useAuth();
   if (loading) return <div className="min-h-screen flex items-center justify-center text-muted-foreground">Loading...</div>;
   if (!user) return <Navigate to="/login" replace />;
-  if (adminOnly && userRole !== 'admin') return <Navigate to="/dashboard" replace />;
+  if (adminOnly && userRole !== 'admin' && userRole !== 'facility_admin') return <Navigate to="/dashboard" replace />;
   return <>{children}</>;
 };
 
