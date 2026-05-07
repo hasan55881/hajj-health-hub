@@ -60,6 +60,20 @@ const LoginPage = () => {
       const orgId = (typeof crypto !== 'undefined' && 'randomUUID' in crypto)
         ? crypto.randomUUID()
         : URL.createObjectURL(new Blob()).slice(-36);
+
+      // Upload documents (optional) to public bucket
+      const uploadDoc = async (file: File | null, kind: string) => {
+        if (!file) return null;
+        const ext = file.name.split('.').pop() || 'pdf';
+        const path = `${orgId}/${kind}-${Date.now()}.${ext}`;
+        const { error } = await supabase.storage.from('facility-docs').upload(path, file, { upsert: false });
+        if (error) throw error;
+        const { data } = supabase.storage.from('facility-docs').getPublicUrl(path);
+        return data.publicUrl;
+      };
+      const crUrl = await uploadDoc(crFile, 'cr');
+      const licenseUrl = await uploadDoc(licenseFile, 'license');
+
       const { error: orgErr } = await supabase
         .from('organizations')
         .insert({
@@ -69,6 +83,9 @@ const LoginPage = () => {
           type: orgType as any,
           phone: orgPhone,
           location_ar: orgLocAr,
+          unified_number: orgUnifiedNumber || null,
+          commercial_registry_url: crUrl,
+          health_license_url: licenseUrl,
           status: 'pending' as any,
         });
       if (orgErr) throw orgErr;
