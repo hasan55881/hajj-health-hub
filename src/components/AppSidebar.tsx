@@ -35,6 +35,8 @@ const AppSidebar = () => {
   let keys: string[] = [];
   if (role === 'admin') {
     keys = ['dashboard', 'organizations', 'users', 'patients', 'doctors', 'prescriptions', 'referrals', 'map', 'notifications'];
+  } else if (role === 'viewer') {
+    keys = ['dashboard', 'organizations', 'patients', 'doctors', 'prescriptions', 'referrals', 'map', 'notifications'];
   } else if (role === 'facility_admin') {
     keys = ['dashboard', 'users', 'queue', 'patients', 'doctors', 'prescriptions', 'referrals', 'map', 'notifications'];
   } else if (role === 'receptionist') {
