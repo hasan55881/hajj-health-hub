@@ -7,7 +7,8 @@ export type AppRole =
   | 'doctor'
   | 'pharmacist'
   | 'lab_tech'
-  | 'radiology_tech';
+  | 'radiology_tech'
+  | 'viewer';
 
 export type QueueStage =
   | 'reception'
@@ -28,6 +29,7 @@ export const ROLE_LABEL: Record<AppRole, { ar: string; en: string }> = {
   pharmacist: { ar: 'صيدلي', en: 'Pharmacist' },
   lab_tech: { ar: 'فني مختبر', en: 'Lab Technician' },
   radiology_tech: { ar: 'فني أشعة', en: 'Radiology Technician' },
+  viewer: { ar: 'مراقب (اطلاع فقط)', en: 'Viewer (Read-only)' },
 };
 
 export const STAGE_LABEL: Record<QueueStage, { ar: string; en: string }> = {
