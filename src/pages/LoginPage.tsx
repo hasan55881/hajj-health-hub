@@ -28,6 +28,9 @@ const LoginPage = () => {
   const [orgType, setOrgType] = useState('hospital');
   const [orgPhone, setOrgPhone] = useState('');
   const [orgLocAr, setOrgLocAr] = useState('');
+  const [orgUnifiedNumber, setOrgUnifiedNumber] = useState('');
+  const [crFile, setCrFile] = useState<File | null>(null);
+  const [licenseFile, setLicenseFile] = useState<File | null>(null);
   const [adminName, setAdminName] = useState('');
   const [adminEmail, setAdminEmail] = useState('');
   const [adminPassword, setAdminPassword] = useState('');
