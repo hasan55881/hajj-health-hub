@@ -28,6 +28,9 @@ const LoginPage = () => {
   const [orgType, setOrgType] = useState('hospital');
   const [orgPhone, setOrgPhone] = useState('');
   const [orgLocAr, setOrgLocAr] = useState('');
+  const [orgUnifiedNumber, setOrgUnifiedNumber] = useState('');
+  const [crFile, setCrFile] = useState<File | null>(null);
+  const [licenseFile, setLicenseFile] = useState<File | null>(null);
   const [adminName, setAdminName] = useState('');
   const [adminEmail, setAdminEmail] = useState('');
   const [adminPassword, setAdminPassword] = useState('');
@@ -57,6 +60,20 @@ const LoginPage = () => {
       const orgId = (typeof crypto !== 'undefined' && 'randomUUID' in crypto)
         ? crypto.randomUUID()
         : URL.createObjectURL(new Blob()).slice(-36);
+
+      // Upload documents (optional) to public bucket
+      const uploadDoc = async (file: File | null, kind: string) => {
+        if (!file) return null;
+        const ext = file.name.split('.').pop() || 'pdf';
+        const path = `${orgId}/${kind}-${Date.now()}.${ext}`;
+        const { error } = await supabase.storage.from('facility-docs').upload(path, file, { upsert: false });
+        if (error) throw error;
+        const { data } = supabase.storage.from('facility-docs').getPublicUrl(path);
+        return data.publicUrl;
+      };
+      const crUrl = await uploadDoc(crFile, 'cr');
+      const licenseUrl = await uploadDoc(licenseFile, 'license');
+
       const { error: orgErr } = await supabase
         .from('organizations')
         .insert({
@@ -66,6 +83,9 @@ const LoginPage = () => {
           type: orgType as any,
           phone: orgPhone,
           location_ar: orgLocAr,
+          unified_number: orgUnifiedNumber || null,
+          commercial_registry_url: crUrl,
+          health_license_url: licenseUrl,
           status: 'pending' as any,
         });
       if (orgErr) throw orgErr;
@@ -184,6 +204,20 @@ const LoginPage = () => {
                   <div className="space-y-2">
                     <Label>{lang === 'ar' ? 'الموقع' : 'Location'}</Label>
                     <Input value={orgLocAr} onChange={(e) => setOrgLocAr(e.target.value)} />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>{lang === 'ar' ? 'الرقم الموحد للمنشأة' : 'Unified Facility Number'}</Label>
+                    <Input value={orgUnifiedNumber} onChange={(e) => setOrgUnifiedNumber(e.target.value)} dir="ltr" />
+                  </div>
+                  <div className="grid grid-cols-1 gap-3">
+                    <div className="space-y-2">
+                      <Label>{lang === 'ar' ? 'السجل التجاري (PDF/صورة)' : 'Commercial Registry (PDF/image)'}</Label>
+                      <Input type="file" accept=".pdf,image/*" onChange={(e) => setCrFile(e.target.files?.[0] ?? null)} />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>{lang === 'ar' ? 'ترخيص وزارة الصحة (PDF/صورة)' : 'Health Ministry License (PDF/image)'}</Label>
+                      <Input type="file" accept=".pdf,image/*" onChange={(e) => setLicenseFile(e.target.files?.[0] ?? null)} />
+                    </div>
                   </div>
 
                   <div className="text-sm font-semibold text-muted-foreground pt-2">

@@ -874,6 +874,7 @@ export type Database = {
         | "pharmacist"
         | "lab_tech"
         | "radiology_tech"
+        | "viewer"
       gender: "male" | "female"
       notification_type:
         | "patient_transfer"
@@ -1035,6 +1036,7 @@ export const Constants = {
         "pharmacist",
         "lab_tech",
         "radiology_tech",
+        "viewer",
       ],
       gender: ["male", "female"],
       notification_type: [
