@@ -205,6 +205,20 @@ const LoginPage = () => {
                     <Label>{lang === 'ar' ? 'الموقع' : 'Location'}</Label>
                     <Input value={orgLocAr} onChange={(e) => setOrgLocAr(e.target.value)} />
                   </div>
+                  <div className="space-y-2">
+                    <Label>{lang === 'ar' ? 'الرقم الموحد للمنشأة' : 'Unified Facility Number'}</Label>
+                    <Input value={orgUnifiedNumber} onChange={(e) => setOrgUnifiedNumber(e.target.value)} dir="ltr" />
+                  </div>
+                  <div className="grid grid-cols-1 gap-3">
+                    <div className="space-y-2">
+                      <Label>{lang === 'ar' ? 'السجل التجاري (PDF/صورة)' : 'Commercial Registry (PDF/image)'}</Label>
+                      <Input type="file" accept=".pdf,image/*" onChange={(e) => setCrFile(e.target.files?.[0] ?? null)} />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>{lang === 'ar' ? 'ترخيص وزارة الصحة (PDF/صورة)' : 'Health Ministry License (PDF/image)'}</Label>
+                      <Input type="file" accept=".pdf,image/*" onChange={(e) => setLicenseFile(e.target.files?.[0] ?? null)} />
+                    </div>
+                  </div>
 
                   <div className="text-sm font-semibold text-muted-foreground pt-2">
                     {lang === 'ar' ? '۲. بيانات مدير المنشأة' : '2. Facility Admin Account'}
