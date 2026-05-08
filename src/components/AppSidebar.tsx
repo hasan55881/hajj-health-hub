@@ -1,10 +1,11 @@
 import React from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { useTheme } from '@/contexts/ThemeContext';
 import { NavLink, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard, Users, Building2, UserPlus, Stethoscope,
-  Bell, LogOut, Globe, HeartPulse, Pill, ArrowRightLeft, MapPin, ListOrdered
+  Bell, LogOut, Globe, HeartPulse, Pill, ArrowRightLeft, MapPin, ListOrdered, Moon, Sun
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -13,6 +14,7 @@ import { ROLE_LABEL, ROLE_STAGE, type AppRole } from '@/lib/roles';
 const AppSidebar = () => {
   const { signOut, userRole, profile } = useAuth();
   const { t, lang, setLang, isRTL } = useLanguage();
+  const { theme, toggle: toggleTheme } = useTheme();
   const location = useLocation();
   const role = (userRole || 'staff') as AppRole;
 
@@ -88,6 +90,11 @@ const AppSidebar = () => {
         <Button variant="ghost" size="sm" onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')}
           className="w-full justify-start text-sidebar-foreground/70 hover:text-sidebar-foreground hover:bg-sidebar-accent">
           <Globe className="w-4 h-4 me-2" />{t('language')}
+        </Button>
+        <Button variant="ghost" size="sm" onClick={toggleTheme}
+          className="w-full justify-start text-sidebar-foreground/70 hover:text-sidebar-foreground hover:bg-sidebar-accent">
+          {theme === 'dark' ? <Sun className="w-4 h-4 me-2" /> : <Moon className="w-4 h-4 me-2" />}
+          {lang === 'ar' ? (theme === 'dark' ? 'الوضع الفاتح' : 'الوضع الداكن') : (theme === 'dark' ? 'Light Mode' : 'Dark Mode')}
         </Button>
         <Button variant="ghost" size="sm" onClick={signOut}
           className="w-full justify-start text-destructive hover:text-destructive hover:bg-destructive/10">
