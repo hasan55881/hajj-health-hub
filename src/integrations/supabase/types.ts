@@ -698,6 +698,57 @@ export type Database = {
         }
         Relationships: []
       }
+      video_calls: {
+        Row: {
+          answered_at: string | null
+          callee_doctor_id: string | null
+          callee_user_id: string
+          caller_id: string
+          created_at: string
+          ended_at: string | null
+          id: string
+          organization_id: string
+          patient_id: string
+          reason: string | null
+          room_id: string
+          started_at: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          answered_at?: string | null
+          callee_doctor_id?: string | null
+          callee_user_id: string
+          caller_id: string
+          created_at?: string
+          ended_at?: string | null
+          id?: string
+          organization_id: string
+          patient_id: string
+          reason?: string | null
+          room_id: string
+          started_at?: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          answered_at?: string | null
+          callee_doctor_id?: string | null
+          callee_user_id?: string
+          caller_id?: string
+          created_at?: string
+          ended_at?: string | null
+          id?: string
+          organization_id?: string
+          patient_id?: string
+          reason?: string | null
+          room_id?: string
+          started_at?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       visits: {
         Row: {
           chief_complaint_ar: string | null
