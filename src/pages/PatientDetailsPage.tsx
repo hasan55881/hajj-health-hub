@@ -19,6 +19,7 @@ import { icdCodes } from '@/data/icdCodes';
 import { medications } from '@/data/medications';
 import { caseTypes } from '@/data/caseTypes';
 import { canPerform } from '@/lib/roles';
+import StartVideoCallButton from '@/components/StartVideoCallButton';
 
 const PatientDetailsPage = () => {
   const { id } = useParams();
@@ -258,11 +259,16 @@ const PatientDetailsPage = () => {
           </div>
           <p className="text-muted-foreground text-sm">{t('passportNumber')}: {patient.passport_number} | {t('nuskNumber')}: {patient.nusk_number}</p>
         </div>
-        {canCompleteCase && (
-          <Button variant={patient.case_completed ? 'outline' : 'default'} size="sm" onClick={toggleCaseCompleted} className="gap-1">
-            {patient.case_completed ? <><CircleX className="w-4 h-4" />{t('markIncomplete')}</> : <><CircleCheck className="w-4 h-4" />{t('markComplete')}</>}
-          </Button>
-        )}
+        <div className="flex items-center gap-2 flex-wrap">
+          {(userRole === 'nurse' || userRole === 'doctor' || userRole === 'facility_admin' || userRole === 'admin') && organizationId && (
+            <StartVideoCallButton patientId={patient.id} organizationId={organizationId} />
+          )}
+          {canCompleteCase && (
+            <Button variant={patient.case_completed ? 'outline' : 'default'} size="sm" onClick={toggleCaseCompleted} className="gap-1">
+              {patient.case_completed ? <><CircleX className="w-4 h-4" />{t('markIncomplete')}</> : <><CircleCheck className="w-4 h-4" />{t('markComplete')}</>}
+            </Button>
+          )}
+        </div>
       </div>
 
       {/* Patient Info */}

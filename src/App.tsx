@@ -19,6 +19,8 @@ import NotificationsPage from "./pages/NotificationsPage";
 import ReferralsPage from "./pages/ReferralsPage";
 import MapPage from "./pages/MapPage";
 import QueuePage from "./pages/QueuePage";
+import VideoCallPage from "./pages/VideoCallPage";
+import IncomingCallListener from "./components/IncomingCallListener";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -50,7 +52,8 @@ const App = () => (
             <Routes>
               <Route path="/login" element={<AuthRedirect />} />
               <Route path="/" element={<Navigate to="/dashboard" replace />} />
-              <Route element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>
+              <Route path="/video-call/:roomId" element={<ProtectedRoute><VideoCallPage /></ProtectedRoute>} />
+              <Route element={<ProtectedRoute><><AppLayout /><IncomingCallListener /></></ProtectedRoute>}>
                 <Route path="/dashboard" element={<DashboardPage />} />
                 <Route path="/organizations" element={<ProtectedRoute adminOnly><OrganizationsPage /></ProtectedRoute>} />
                 <Route path="/users" element={<ProtectedRoute adminOnly><UsersPage /></ProtectedRoute>} />
