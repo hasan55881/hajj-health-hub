@@ -5,7 +5,7 @@ import { useTheme } from '@/contexts/ThemeContext';
 import { NavLink, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard, Users, Building2, UserPlus, Stethoscope,
-  Bell, LogOut, Globe, HeartPulse, Pill, ArrowRightLeft, MapPin, ListOrdered, Moon, Sun
+  Bell, LogOut, Globe, HeartPulse, Pill, ArrowRightLeft, MapPin, ListOrdered, Moon, Sun, BarChart3
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -32,11 +32,12 @@ const AppSidebar = () => {
     referrals: { path: '/referrals', icon: ArrowRightLeft, label: t('referrals') },
     map: { path: '/map', icon: MapPin, label: lang === 'ar' ? 'الخريطة' : 'Map' },
     notifications: { path: '/notifications', icon: Bell, label: t('notifications') },
+    reports: { path: '/reports', icon: BarChart3, label: lang === 'ar' ? 'التقارير التنفيذية' : 'Executive Reports' },
   };
 
   let keys: string[] = [];
   if (role === 'admin') {
-    keys = ['dashboard', 'organizations', 'users', 'patients', 'doctors', 'prescriptions', 'referrals', 'map', 'notifications'];
+    keys = ['dashboard', 'organizations', 'users', 'patients', 'doctors', 'prescriptions', 'referrals', 'map', 'reports', 'notifications'];
   } else if (role === 'viewer') {
     keys = ['dashboard', 'organizations', 'patients', 'doctors', 'prescriptions', 'referrals', 'map', 'notifications'];
   } else if (role === 'facility_admin') {
