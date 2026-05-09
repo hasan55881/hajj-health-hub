@@ -298,6 +298,8 @@ const PatientsPage = () => {
           </div>
         </CardContent>
       </Card>
+
+      <DocumentScanner open={scannerOpen} onClose={() => setScannerOpen(false)} onConfirm={handleScanned} />
     </div>
   );
 };
