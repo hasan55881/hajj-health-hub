@@ -8,11 +8,12 @@ import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent } from '@/components/ui/card';
-import { Plus, Search, Eye, CheckCircle, AlertCircle, UserCheck } from 'lucide-react';
+import { Plus, Search, Eye, CheckCircle, AlertCircle, UserCheck, ScanLine } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useNavigate } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
 import { canPerform } from '@/lib/roles';
+import DocumentScanner, { ScannedData } from '@/components/DocumentScanner';
 
 const PatientsPage = () => {
   const { t, lang } = useLanguage();
