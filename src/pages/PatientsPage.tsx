@@ -34,6 +34,22 @@ const PatientsPage = () => {
   const [existingPatient, setExistingPatient] = useState<any>(null);
   const [searchingPatient, setSearchingPatient] = useState(false);
   const [searchChecked, setSearchChecked] = useState(false);
+  const [scannerOpen, setScannerOpen] = useState(false);
+
+  const handleScanned = (d: ScannedData) => {
+    setForm(prev => ({
+      ...prev,
+      full_name: d.full_name || prev.full_name,
+      passport_number: d.passport_number || prev.passport_number,
+      nusk_number: d.nusk_number || prev.nusk_number,
+      nationality: d.nationality || prev.nationality,
+      age: d.age || prev.age,
+      gender: (d.gender as any) || prev.gender,
+    }));
+    setSearchChecked(false);
+    setExistingPatient(null);
+    toast({ title: lang === 'ar' ? 'تم تعبئة البيانات' : 'Data filled', description: lang === 'ar' ? 'راجع البيانات ثم اضغط بحث.' : 'Review then search.' });
+  };
 
   useEffect(() => { fetchPatients(); }, []);
 
