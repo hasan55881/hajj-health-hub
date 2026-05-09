@@ -8,11 +8,12 @@ import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent } from '@/components/ui/card';
-import { Plus, Search, Eye, CheckCircle, AlertCircle, UserCheck } from 'lucide-react';
+import { Plus, Search, Eye, CheckCircle, AlertCircle, UserCheck, ScanLine } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useNavigate } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
 import { canPerform } from '@/lib/roles';
+import DocumentScanner, { ScannedData } from '@/components/DocumentScanner';
 
 const PatientsPage = () => {
   const { t, lang } = useLanguage();
@@ -33,6 +34,22 @@ const PatientsPage = () => {
   const [existingPatient, setExistingPatient] = useState<any>(null);
   const [searchingPatient, setSearchingPatient] = useState(false);
   const [searchChecked, setSearchChecked] = useState(false);
+  const [scannerOpen, setScannerOpen] = useState(false);
+
+  const handleScanned = (d: ScannedData) => {
+    setForm(prev => ({
+      ...prev,
+      full_name: d.full_name || prev.full_name,
+      passport_number: d.passport_number || prev.passport_number,
+      nusk_number: d.nusk_number || prev.nusk_number,
+      nationality: d.nationality || prev.nationality,
+      age: d.age || prev.age,
+      gender: (d.gender as any) || prev.gender,
+    }));
+    setSearchChecked(false);
+    setExistingPatient(null);
+    toast({ title: lang === 'ar' ? 'تم تعبئة البيانات' : 'Data filled', description: lang === 'ar' ? 'راجع البيانات ثم اضغط بحث.' : 'Review then search.' });
+  };
 
   useEffect(() => { fetchPatients(); }, []);
 
@@ -151,10 +168,16 @@ const PatientsPage = () => {
                       <Input value={form.nusk_number} onChange={e => { setForm({...form, nusk_number: e.target.value}); setSearchChecked(false); setExistingPatient(null); }} dir="ltr" placeholder="e.g. 987654" />
                     </div>
                   </div>
-                  <Button type="button" variant="outline" size="sm" onClick={searchExistingPatient} disabled={searchingPatient} className="w-full">
-                    <Search className="w-4 h-4 me-2" />
-                    {searchingPatient ? (lang === 'ar' ? 'جاري البحث...' : 'Searching...') : (lang === 'ar' ? 'بحث عن المريض' : 'Search Patient')}
-                  </Button>
+                  <div className="flex gap-2">
+                    <Button type="button" variant="outline" size="sm" onClick={searchExistingPatient} disabled={searchingPatient} className="flex-1">
+                      <Search className="w-4 h-4 me-2" />
+                      {searchingPatient ? (lang === 'ar' ? 'جاري البحث...' : 'Searching...') : (lang === 'ar' ? 'بحث' : 'Search')}
+                    </Button>
+                    <Button type="button" variant="secondary" size="sm" onClick={() => setScannerOpen(true)}>
+                      <ScanLine className="w-4 h-4 me-2" />
+                      {lang === 'ar' ? 'مسح مستند' : 'Scan'}
+                    </Button>
+                  </div>
 
                   {/* Found existing patient */}
                   {existingPatient && (
@@ -275,6 +298,8 @@ const PatientsPage = () => {
           </div>
         </CardContent>
       </Card>
+
+      <DocumentScanner open={scannerOpen} onClose={() => setScannerOpen(false)} onConfirm={handleScanned} />
     </div>
   );
 };
