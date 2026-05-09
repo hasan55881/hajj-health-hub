@@ -19,6 +19,7 @@ import NotificationsPage from "./pages/NotificationsPage";
 import ReferralsPage from "./pages/ReferralsPage";
 import MapPage from "./pages/MapPage";
 import QueuePage from "./pages/QueuePage";
+import ReportsPage from "./pages/ReportsPage";
 import VideoCallPage from "./pages/VideoCallPage";
 import IncomingCallListener from "./components/IncomingCallListener";
 import NotFound from "./pages/NotFound";
@@ -65,6 +66,7 @@ const App = () => (
                 <Route path="/map" element={<MapPage />} />
                 <Route path="/notifications" element={<NotificationsPage />} />
                 <Route path="/queue" element={<QueuePage />} />
+                <Route path="/reports" element={<ProtectedRoute adminOnly><ReportsPage /></ProtectedRoute>} />
               </Route>
               <Route path="*" element={<NotFound />} />
             </Routes>
