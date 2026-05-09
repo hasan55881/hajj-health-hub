@@ -168,10 +168,16 @@ const PatientsPage = () => {
                       <Input value={form.nusk_number} onChange={e => { setForm({...form, nusk_number: e.target.value}); setSearchChecked(false); setExistingPatient(null); }} dir="ltr" placeholder="e.g. 987654" />
                     </div>
                   </div>
-                  <Button type="button" variant="outline" size="sm" onClick={searchExistingPatient} disabled={searchingPatient} className="w-full">
-                    <Search className="w-4 h-4 me-2" />
-                    {searchingPatient ? (lang === 'ar' ? 'جاري البحث...' : 'Searching...') : (lang === 'ar' ? 'بحث عن المريض' : 'Search Patient')}
-                  </Button>
+                  <div className="flex gap-2">
+                    <Button type="button" variant="outline" size="sm" onClick={searchExistingPatient} disabled={searchingPatient} className="flex-1">
+                      <Search className="w-4 h-4 me-2" />
+                      {searchingPatient ? (lang === 'ar' ? 'جاري البحث...' : 'Searching...') : (lang === 'ar' ? 'بحث' : 'Search')}
+                    </Button>
+                    <Button type="button" variant="secondary" size="sm" onClick={() => setScannerOpen(true)}>
+                      <ScanLine className="w-4 h-4 me-2" />
+                      {lang === 'ar' ? 'مسح مستند' : 'Scan'}
+                    </Button>
+                  </div>
 
                   {/* Found existing patient */}
                   {existingPatient && (
