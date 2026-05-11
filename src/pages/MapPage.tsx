@@ -8,14 +8,6 @@ import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { MapPin, Building2, Users } from 'lucide-react';
 
-// Fix leaflet default marker icons
-delete (L.Icon.Default.prototype as any)._getIconUrl;
-L.Icon.Default.mergeOptions({
-  iconRetinaUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-icon-2x.png',
-  iconUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-icon.png',
-  shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png',
-});
-
 interface OrgWithStats {
   id: string;
   name_ar: string;
@@ -28,7 +20,7 @@ interface OrgWithStats {
   patientCount: number;
 }
 
-const MECCA_CENTER: [number, number] = [21.4225, 39.8262];
+const MECCA_CENTER: [number, number] = [21.3950, 39.9200];
 
 const typeColors: Record<string, string> = {
   hospital: '#ef4444',
@@ -39,15 +31,49 @@ const typeColors: Record<string, string> = {
   medical_complex: '#ec4899',
 };
 
+// Density thresholds (patient count)
+const DENSITY = {
+  high: 100,    // >= 100 -> red
+  medium: 40,   // >= 40  -> yellow
+  // < 40 -> green
+};
+
+const densityColor = (count: number) => {
+  if (count >= DENSITY.high) return '#dc2626';   // red
+  if (count >= DENSITY.medium) return '#eab308'; // yellow
+  return '#16a34a';                              // green
+};
+
+const densityLabel = (count: number, lang: string) => {
+  if (count >= DENSITY.high) return lang === 'ar' ? 'كثافة عالية' : 'High density';
+  if (count >= DENSITY.medium) return lang === 'ar' ? 'كثافة متوسطة' : 'Medium density';
+  return lang === 'ar' ? 'كثافة منخفضة' : 'Low density';
+};
+
+// Colored pin icon per facility type
+const makePinIcon = (color: string) =>
+  L.divIcon({
+    className: 'custom-pin',
+    html: `<div style="
+      width:22px;height:22px;border-radius:50% 50% 50% 0;
+      background:${color};transform:rotate(-45deg);
+      border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.4);
+    "><div style="
+      width:8px;height:8px;background:#fff;border-radius:50%;
+      position:absolute;top:5px;left:5px;
+    "></div></div>`,
+    iconSize: [22, 22],
+    iconAnchor: [11, 22],
+    popupAnchor: [0, -22],
+  });
+
 const MapPage = () => {
   const { t, lang } = useLanguage();
   const { userRole } = useAuth();
   const [orgs, setOrgs] = useState<OrgWithStats[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    fetchData();
-  }, []);
+  useEffect(() => { fetchData(); }, []);
 
   const fetchData = async () => {
     try {
@@ -84,10 +110,11 @@ const MapPage = () => {
   };
 
   const maxPatients = Math.max(...orgs.map(o => o.patientCount), 1);
-
+  // Circle radius scales with count (logarithmic feel for big ranges)
   const getRadius = (count: number) => {
-    const minR = 12, maxR = 40;
-    return minR + (count / maxPatients) * (maxR - minR);
+    const minR = 14, maxR = 55;
+    const ratio = Math.sqrt(count / maxPatients);
+    return minR + ratio * (maxR - minR);
   };
 
   const orgsWithCoords = orgs.filter(o => o.latitude && o.longitude);
@@ -112,10 +139,10 @@ const MapPage = () => {
       <div>
         <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
           <MapPin className="w-6 h-6" />
-          {lang === 'ar' ? 'خريطة المواقع الصحية' : 'Health Facilities Map'}
+          {lang === 'ar' ? 'خريطة المواقع الصحية - المشاعر المقدسة' : 'Health Facilities Map - Holy Sites'}
         </h1>
         <p className="text-muted-foreground">
-          {lang === 'ar' ? 'عرض تفاعلي لمواقع المرافق الصحية وكثافة الحالات' : 'Interactive view of health facility locations and case density'}
+          {lang === 'ar' ? 'عرض تفاعلي لمواقع المرافق الصحية وكثافة الحالات' : 'Interactive view of facility locations and case density'}
         </p>
       </div>
 
@@ -138,7 +165,7 @@ const MapPage = () => {
         </div>
         <div className="stat-card text-center">
           <Building2 className="w-5 h-5 mx-auto mb-1 text-warning" />
-          <p className="text-xl font-bold truncate text-sm">{topOrg ? (lang === 'ar' ? topOrg.name_ar : topOrg.name_en) : '-'}</p>
+          <p className="text-xs font-bold truncate">{topOrg ? (lang === 'ar' ? topOrg.name_ar : topOrg.name_en) : '-'}</p>
           <p className="text-[10px] text-muted-foreground">{lang === 'ar' ? 'أكثر استقبالاً' : 'Most Cases'}</p>
         </div>
       </div>
@@ -148,7 +175,7 @@ const MapPage = () => {
         <CardHeader>
           <CardTitle className="text-base flex items-center gap-2">
             <MapPin className="w-4 h-4" />
-            {lang === 'ar' ? 'خريطة المرافق الصحية' : 'Health Facilities Map'}
+            {lang === 'ar' ? 'الخريطة التفاعلية' : 'Interactive Map'}
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -156,64 +183,98 @@ const MapPage = () => {
             <div className="text-center py-12 text-muted-foreground">
               <MapPin className="w-12 h-12 mx-auto mb-3 opacity-30" />
               <p className="font-medium">{lang === 'ar' ? 'لا توجد مواقع محددة' : 'No locations set'}</p>
-              <p className="text-sm mt-1">{lang === 'ar' ? 'أضف إحداثيات الموقع من صفحة الجهات الصحية' : 'Add location coordinates from the Organizations page'}</p>
             </div>
           ) : (
-            <div className="rounded-lg overflow-hidden border border-border" style={{ height: '500px' }}>
-              <MapContainer center={MECCA_CENTER} zoom={13} style={{ height: '100%', width: '100%' }} scrollWheelZoom>
+            <div className="rounded-lg overflow-hidden border border-border relative" style={{ height: '550px' }}>
+              <MapContainer center={MECCA_CENTER} zoom={12} style={{ height: '100%', width: '100%' }} scrollWheelZoom>
                 <TileLayer
-                  attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+                  attribution='&copy; OpenStreetMap'
                   url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
                 />
-                {orgsWithCoords.map(org => (
-                  <React.Fragment key={org.id}>
-                    <CircleMarker
-                      center={[org.latitude!, org.longitude!]}
-                      radius={getRadius(org.patientCount)}
-                      pathOptions={{
-                        fillColor: typeColors[org.type] || '#6b7280',
-                        fillOpacity: 0.35,
-                        color: typeColors[org.type] || '#6b7280',
-                        weight: 2,
-                      }}
-                    />
-                    <Marker position={[org.latitude!, org.longitude!]}>
-                      <Popup>
-                        <div className="text-sm min-w-[180px]">
-                          <p className="font-bold text-base">{lang === 'ar' ? org.name_ar : org.name_en}</p>
-                          <p className="text-muted-foreground">
-                            {lang === 'ar' ? typeLabels[org.type]?.ar : typeLabels[org.type]?.en}
-                          </p>
-                          <div className="mt-2 pt-2 border-t">
-                            <p><strong>{lang === 'ar' ? 'عدد الحالات:' : 'Cases:'}</strong> {org.patientCount}</p>
-                            {org.location_ar && <p><strong>{lang === 'ar' ? 'العنوان:' : 'Address:'}</strong> {lang === 'ar' ? org.location_ar : org.location_en}</p>}
+                {orgsWithCoords.map(org => {
+                  const dColor = densityColor(org.patientCount);
+                  const tColor = typeColors[org.type] || '#6b7280';
+                  return (
+                    <React.Fragment key={org.id}>
+                      <CircleMarker
+                        center={[org.latitude!, org.longitude!]}
+                        radius={getRadius(org.patientCount)}
+                        pathOptions={{
+                          fillColor: dColor,
+                          fillOpacity: 0.45,
+                          color: dColor,
+                          weight: 2,
+                        }}
+                      />
+                      <Marker position={[org.latitude!, org.longitude!]} icon={makePinIcon(tColor)}>
+                        <Popup>
+                          <div className="text-sm min-w-[200px]" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
+                            <p className="font-bold text-base">{lang === 'ar' ? org.name_ar : org.name_en}</p>
+                            <p style={{ color: tColor }} className="font-medium">
+                              {lang === 'ar' ? typeLabels[org.type]?.ar : typeLabels[org.type]?.en}
+                            </p>
+                            <div className="mt-2 pt-2 border-t space-y-1">
+                              <p><strong>{lang === 'ar' ? 'عدد الحالات:' : 'Cases:'}</strong> {org.patientCount}</p>
+                              <p>
+                                <span className="inline-block w-3 h-3 rounded-full me-1" style={{ background: dColor, verticalAlign: 'middle' }} />
+                                {densityLabel(org.patientCount, lang)}
+                              </p>
+                              {org.location_ar && (
+                                <p><strong>{lang === 'ar' ? 'العنوان:' : 'Address:'}</strong> {lang === 'ar' ? org.location_ar : org.location_en}</p>
+                              )}
+                            </div>
                           </div>
-                        </div>
-                      </Popup>
-                    </Marker>
-                  </React.Fragment>
-                ))}
+                        </Popup>
+                      </Marker>
+                    </React.Fragment>
+                  );
+                })}
               </MapContainer>
+
+              {/* Map Keys (overlay) */}
+              <div className="absolute bottom-3 end-3 z-[1000] bg-background/95 backdrop-blur border border-border rounded-lg shadow-lg p-3 text-xs max-w-[220px]">
+                <p className="font-bold mb-2">{lang === 'ar' ? 'مفاتيح الخريطة' : 'Map Keys'}</p>
+
+                <p className="font-semibold text-[11px] mt-1 mb-1 text-muted-foreground">
+                  {lang === 'ar' ? 'كثافة الحالات (الدائرة)' : 'Case Density (circle)'}
+                </p>
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <span className="w-4 h-4 rounded-full" style={{ background: '#dc2626', opacity: 0.6, border: '2px solid #dc2626' }} />
+                    <span>{lang === 'ar' ? `عالية (≥ ${DENSITY.high})` : `High (≥ ${DENSITY.high})`}</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="w-4 h-4 rounded-full" style={{ background: '#eab308', opacity: 0.6, border: '2px solid #eab308' }} />
+                    <span>{lang === 'ar' ? `متوسطة (${DENSITY.medium}-${DENSITY.high - 1})` : `Medium (${DENSITY.medium}-${DENSITY.high - 1})`}</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="w-4 h-4 rounded-full" style={{ background: '#16a34a', opacity: 0.6, border: '2px solid #16a34a' }} />
+                    <span>{lang === 'ar' ? `طبيعية (< ${DENSITY.medium})` : `Normal (< ${DENSITY.medium})`}</span>
+                  </div>
+                </div>
+
+                <p className="font-semibold text-[11px] mt-3 mb-1 text-muted-foreground">
+                  {lang === 'ar' ? 'نوع المرفق (الدبوس)' : 'Facility Type (pin)'}
+                </p>
+                <div className="space-y-1">
+                  {Object.entries(typeColors).map(([type, color]) => (
+                    <div key={type} className="flex items-center gap-2">
+                      <span className="inline-block" style={{
+                        width: 10, height: 10, borderRadius: '50% 50% 50% 0',
+                        background: color, transform: 'rotate(-45deg)', border: '1px solid #fff',
+                        boxShadow: '0 1px 2px rgba(0,0,0,.3)',
+                      }} />
+                      <span>{lang === 'ar' ? typeLabels[type]?.ar : typeLabels[type]?.en}</span>
+                    </div>
+                  ))}
+                </div>
+
+                <p className="text-[10px] text-muted-foreground mt-2 pt-2 border-t">
+                  {lang === 'ar' ? 'حجم الدائرة يكبر مع زيادة عدد الحالات' : 'Circle grows with case count'}
+                </p>
+              </div>
             </div>
           )}
-        </CardContent>
-      </Card>
-
-      {/* Legend */}
-      <Card>
-        <CardHeader><CardTitle className="text-base">{lang === 'ar' ? 'دليل الألوان' : 'Legend'}</CardTitle></CardHeader>
-        <CardContent>
-          <div className="flex flex-wrap gap-4">
-            {Object.entries(typeColors).map(([type, color]) => (
-              <div key={type} className="flex items-center gap-2">
-                <div className="w-4 h-4 rounded-full" style={{ backgroundColor: color }} />
-                <span className="text-sm">{lang === 'ar' ? typeLabels[type]?.ar : typeLabels[type]?.en}</span>
-              </div>
-            ))}
-          </div>
-          <p className="text-xs text-muted-foreground mt-3">
-            {lang === 'ar' ? 'حجم الدائرة يمثل عدد الحالات المستقبلة' : 'Circle size represents the number of received cases'}
-          </p>
         </CardContent>
       </Card>
 
@@ -230,13 +291,13 @@ const MapPage = () => {
                   <p className="font-medium truncate">{lang === 'ar' ? org.name_ar : org.name_en}</p>
                   <p className="text-xs text-muted-foreground">{lang === 'ar' ? typeLabels[org.type]?.ar : typeLabels[org.type]?.en}</p>
                 </div>
+                <span className="text-[10px] px-2 py-1 rounded-full font-medium" style={{ background: densityColor(org.patientCount) + '22', color: densityColor(org.patientCount) }}>
+                  {densityLabel(org.patientCount, lang)}
+                </span>
                 <div className="text-end">
                   <p className="font-bold">{org.patientCount}</p>
                   <p className="text-xs text-muted-foreground">{lang === 'ar' ? 'حالة' : 'cases'}</p>
                 </div>
-                {!org.latitude && (
-                  <span className="text-xs text-amber-500">{lang === 'ar' ? 'بدون موقع' : 'No location'}</span>
-                )}
               </div>
             ))}
           </div>
