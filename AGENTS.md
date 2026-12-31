@@ -1,0 +1,3 @@
+# Project architecture
+- Staff Excel validation lives in `supabase/functions/_shared/staff-import.ts` and is reused by the browser and invitation handler, so facility role and file rules stay consistent.
+- Staff invitation accounts are created only by a server handler after checking the caller's approved facility-admin role and active organization; passwords are chosen through authentication email invitations, never spreadsheets.

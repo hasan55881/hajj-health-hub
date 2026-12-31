@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Plus, Check, X, Building2, Users as UsersIcon } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { ROLE_LABEL, type AppRole } from '@/lib/roles';
+import StaffExcelImport from '@/components/StaffExcelImport';
 
 const STAFF_ROLES: AppRole[] = ['facility_admin', 'receptionist', 'nurse', 'doctor', 'pharmacist', 'lab_tech', 'radiology_tech'];
 
@@ -236,6 +237,8 @@ const UsersPage = () => {
             </DialogContent>
           </Dialog>
         </div>
+
+        <StaffExcelImport onImported={fetchStaff} />
 
         <Card>
           <CardContent className="p-0">

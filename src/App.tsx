@@ -23,6 +23,7 @@ import ReportsPage from "./pages/ReportsPage";
 import VideoCallPage from "./pages/VideoCallPage";
 import IncomingCallListener from "./components/IncomingCallListener";
 import NotFound from "./pages/NotFound";
+import AcceptInvitePage from "./pages/AcceptInvitePage";
 
 const queryClient = new QueryClient();
 
@@ -52,6 +53,7 @@ const App = () => (
           <BrowserRouter>
             <Routes>
               <Route path="/login" element={<AuthRedirect />} />
+              <Route path="/accept-invite" element={<AcceptInvitePage />} />
               <Route path="/" element={<Navigate to="/dashboard" replace />} />
               <Route path="/video-call/:roomId" element={<ProtectedRoute><VideoCallPage /></ProtectedRoute>} />
               <Route element={<ProtectedRoute><><AppLayout /><IncomingCallListener /></></ProtectedRoute>}>
