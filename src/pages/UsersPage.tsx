@@ -70,6 +70,15 @@ const UsersPage = () => {
     fetchPendingOrgs();
   };
 
+  const openDocument = async (path: string) => {
+    const { data, error } = await supabase.storage.from('facility-docs').createSignedUrl(path, 60);
+    if (error || !data?.signedUrl) {
+      toast({ title: lang === 'ar' ? 'تعذر فتح المستند' : 'Unable to open document', variant: 'destructive' });
+      return;
+    }
+    window.open(data.signedUrl, '_blank', 'noopener,noreferrer');
+  };
+
   const addStaff = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!organizationId) return;
@@ -136,12 +145,13 @@ const UsersPage = () => {
                   <th className="text-start p-3 font-medium">{lang === 'ar' ? 'الاسم' : 'Name'}</th>
                   <th className="text-start p-3 font-medium">{t('orgType')}</th>
                   <th className="text-start p-3 font-medium">{t('orgPhone')}</th>
+                  <th className="text-start p-3 font-medium">{lang === 'ar' ? 'الرقم الموحد والمستندات' : 'Unified number and documents'}</th>
                   <th className="text-start p-3 font-medium">{lang === 'ar' ? 'إجراء' : 'Action'}</th>
                 </tr>
               </thead>
               <tbody>
                 {pendingOrgs.length === 0 && (
-                  <tr><td colSpan={4} className="p-6 text-center text-muted-foreground">
+                  <tr><td colSpan={5} className="p-6 text-center text-muted-foreground">
                     {lang === 'ar' ? 'لا توجد طلبات معلقة' : 'No pending requests'}
                   </td></tr>
                 )}
@@ -150,6 +160,11 @@ const UsersPage = () => {
                     <td className="p-3 font-medium">{lang === 'ar' ? o.name_ar : o.name_en}</td>
                     <td className="p-3">{t(o.type)}</td>
                     <td className="p-3">{o.phone || '-'}</td>
+                    <td className="p-3 space-y-2">
+                      <p dir="ltr">{o.unified_number || '—'}</p>
+                      {o.commercial_registry_url && <Button size="sm" variant="outline" onClick={() => openDocument(o.commercial_registry_url)}>{lang === 'ar' ? 'السجل التجاري' : 'Commercial registry'}</Button>}
+                      {o.health_license_url && <Button size="sm" variant="outline" onClick={() => openDocument(o.health_license_url)}>{lang === 'ar' ? 'ترخيص الصحة' : 'Health license'}</Button>}
+                    </td>
                     <td className="p-3">
                       <div className="flex gap-2">
                         <Button size="sm" onClick={() => approveOrg(o.id)}>

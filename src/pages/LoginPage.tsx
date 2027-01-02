@@ -10,6 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Stethoscope } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { useMutation } from '@tanstack/react-query';
 
 const LoginPage = () => {
   const { signIn } = useAuth();
@@ -34,6 +35,17 @@ const LoginPage = () => {
   const [adminName, setAdminName] = useState('');
   const [adminEmail, setAdminEmail] = useState('');
   const [adminPassword, setAdminPassword] = useState('');
+  const [registrationError, setRegistrationError] = useState('');
+  const registration = useMutation({
+    mutationFn: async (body: FormData) => {
+      const { data, error } = await supabase.functions.invoke('register-facility', { body });
+      let code = data?.code;
+      if (error && 'context' in error && error.context instanceof Response) {
+        try { code = (await error.context.json()).code; } catch { /* Fall back to connection error. */ }
+      }
+      if (error || !data?.ok) throw new Error(code || 'connection_failed');
+    },
+  });
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -55,70 +67,39 @@ const LoginPage = () => {
     e.preventDefault();
     setLoading(true);
     try {
-      // 1. Create the organization (pending status). Generate ID client-side
-      // because anon role cannot SELECT organizations back (RLS).
-      const orgId = (typeof crypto !== 'undefined' && 'randomUUID' in crypto)
-        ? crypto.randomUUID()
-        : URL.createObjectURL(new Blob()).slice(-36);
-
-      // Upload documents (optional) to public bucket
-      const uploadDoc = async (file: File | null, kind: string) => {
-        if (!file) return null;
-        const ext = file.name.split('.').pop() || 'pdf';
-        const path = `${orgId}/${kind}-${Date.now()}.${ext}`;
-        const { error } = await supabase.storage.from('facility-docs').upload(path, file, { upsert: false });
-        if (error) throw error;
-        const { data } = supabase.storage.from('facility-docs').getPublicUrl(path);
-        return data.publicUrl;
-      };
-      const crUrl = await uploadDoc(crFile, 'cr');
-      const licenseUrl = await uploadDoc(licenseFile, 'license');
-
-      const { error: orgErr } = await supabase
-        .from('organizations')
-        .insert({
-          id: orgId,
-          name_ar: orgNameAr,
-          name_en: orgNameEn || orgNameAr,
-          type: orgType as any,
-          phone: orgPhone,
-          location_ar: orgLocAr,
-          unified_number: orgUnifiedNumber || null,
-          commercial_registry_url: crUrl,
-          health_license_url: licenseUrl,
-          status: 'pending' as any,
-        });
-      if (orgErr) throw orgErr;
-
-      // 2. Create the facility admin user
-      const redirectUrl = `${window.location.origin}/`;
-      const { data: signUpData, error: signUpErr } = await supabase.auth.signUp({
-        email: adminEmail,
-        password: adminPassword,
-        options: {
-          emailRedirectTo: redirectUrl,
-          data: { full_name: adminName, organization_id: orgId, requested_role: 'facility_admin' },
-        },
-      });
-      if (signUpErr) throw signUpErr;
-
-      // Sign out so they must wait for approval
-      await supabase.auth.signOut();
+      setRegistrationError('');
+      const body = new FormData();
+      body.append('payload', JSON.stringify({
+        name_ar: orgNameAr, name_en: orgNameEn, type: orgType, phone: orgPhone,
+        location_ar: orgLocAr, unified_number: orgUnifiedNumber,
+        full_name: adminName, email: adminEmail, password: adminPassword,
+      }));
+      if (crFile) body.append('commercial_registry', crFile);
+      if (licenseFile) body.append('health_license', licenseFile);
+      await registration.mutateAsync(body);
 
       toast({
         title: lang === 'ar' ? 'تم إرسال طلب التسجيل' : 'Registration submitted',
         description:
           lang === 'ar'
-            ? 'سيتم مراجعة منشأتك من قبل الإدارة العامة وتفعيلها قريباً.'
-            : 'Your facility will be reviewed and activated soon.',
+            ? 'تم إنشاء طلب المنشأة وحساب مديرها بانتظار موافقة الإدارة العامة. إذا وصلك بريد تأكيد، أكّد بريدك أيضًا.'
+            : 'Your facility and manager account are pending central approval. If a confirmation email arrives, confirm your email too.',
       });
       setMode('login');
     } catch (error: any) {
-      toast({
-        title: lang === 'ar' ? 'خطأ' : 'Error',
-        description: error.message,
-        variant: 'destructive',
-      });
+      const messages: Record<string, [string, string]> = {
+        invalid_input: ['تحقق من بيانات المنشأة والبريد والاسم؛ كلمة المرور من 8 إلى 128 حرفًا.', 'Check facility details, email and name; password must be 8–128 characters.'],
+        invalid_document: ['اختر ملف PDF أو صورة JPG أو PNG أو WebP سليمة، بحجم لا يتجاوز 5 ميجابايت لكل مرفق.', 'Choose a valid PDF, JPG, PNG or WebP file, up to 5 MB per attachment.'],
+        facility_failed: ['تعذر إنشاء طلب المنشأة. لم يكتمل التسجيل؛ أعد المحاولة.', 'Unable to create the facility request. Registration did not complete; retry.'],
+        upload_failed: ['تعذر حفظ المرفقات. ألغي الطلب غير المكتمل؛ أعد المحاولة.', 'Unable to save attachments. The incomplete request was cancelled; retry.'],
+        account_failed: ['تعذر إنشاء حساب المدير. تحقق من البريد وكلمة المرور؛ قد يكون البريد مستخدمًا أو خدمة التسجيل غير متاحة. ألغي الطلب غير المكتمل.', 'Unable to create the manager account. Check email and password; the email may already be used or registration unavailable. The incomplete request was cancelled.'],
+        setup_failed: ['تعذر ربط حساب المدير بالمنشأة. ألغي الطلب غير المكتمل؛ أعد المحاولة.', 'Unable to link the manager account. The incomplete request was cancelled; retry.'],
+        review_required: ['لم يكتمل التسجيل وتعذر إلغاء بعض أجزائه. راجع الإدارة العامة قبل إعادة التسجيل.', 'Registration did not complete and some parts could not be cancelled. Contact central administration before retrying.'],
+        connection_failed: ['تعذر الاتصال أو تأكيد نتيجة التسجيل. راجع الإدارة العامة قبل تكرار الطلب إذا انقطع الاتصال بعد الإرسال.', 'Unable to connect or confirm registration. Check with central administration before repeating a request interrupted after submission.'],
+      };
+      const description = (messages[error.message] || messages.connection_failed)[lang === 'ar' ? 0 : 1];
+      setRegistrationError(description);
+      toast({ title: lang === 'ar' ? 'تعذر تسجيل المنشأة' : 'Facility registration failed', description, variant: 'destructive' });
     } finally {
       setLoading(false);
     }
@@ -153,12 +134,12 @@ const LoginPage = () => {
               <TabsContent value="login">
                 <form onSubmit={handleLogin} className="space-y-4 mt-4">
                   <div className="space-y-2">
-                    <Label>{t('email')}</Label>
-                    <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required dir="ltr" />
+                    <Label htmlFor="login-field-1">{t('email')}</Label>
+                    <Input id="login-field-1" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required dir="ltr" />
                   </div>
                   <div className="space-y-2">
-                    <Label>{t('password')}</Label>
-                    <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required dir="ltr" />
+                    <Label htmlFor="login-field-2">{t('password')}</Label>
+                    <Input id="login-field-2" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required dir="ltr" />
                   </div>
                   <Button type="submit" className="w-full" disabled={loading}>
                     {loading ? t('loading') : t('login')}
@@ -173,12 +154,12 @@ const LoginPage = () => {
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div className="space-y-2">
-                      <Label>{lang === 'ar' ? 'الاسم (عربي)' : 'Name (Arabic)'}</Label>
-                      <Input value={orgNameAr} onChange={(e) => setOrgNameAr(e.target.value)} required />
+                      <Label htmlFor="login-field-3">{lang === 'ar' ? 'الاسم (عربي)' : 'Name (Arabic)'}</Label>
+                      <Input id="login-field-3" value={orgNameAr} onChange={(e) => setOrgNameAr(e.target.value)} required />
                     </div>
                     <div className="space-y-2">
-                      <Label>{lang === 'ar' ? 'الاسم (إنجليزي)' : 'Name (English)'}</Label>
-                      <Input value={orgNameEn} onChange={(e) => setOrgNameEn(e.target.value)} dir="ltr" />
+                      <Label htmlFor="login-field-4">{lang === 'ar' ? 'الاسم (إنجليزي)' : 'Name (English)'}</Label>
+                      <Input id="login-field-4" value={orgNameEn} onChange={(e) => setOrgNameEn(e.target.value)} dir="ltr" />
                     </div>
                   </div>
                   <div className="grid grid-cols-2 gap-3">
@@ -197,26 +178,26 @@ const LoginPage = () => {
                       </Select>
                     </div>
                     <div className="space-y-2">
-                      <Label>{lang === 'ar' ? 'الهاتف' : 'Phone'}</Label>
-                      <Input value={orgPhone} onChange={(e) => setOrgPhone(e.target.value)} dir="ltr" />
+                      <Label htmlFor="login-field-5">{lang === 'ar' ? 'الهاتف' : 'Phone'}</Label>
+                      <Input id="login-field-5" value={orgPhone} onChange={(e) => setOrgPhone(e.target.value)} dir="ltr" />
                     </div>
                   </div>
                   <div className="space-y-2">
-                    <Label>{lang === 'ar' ? 'الموقع' : 'Location'}</Label>
-                    <Input value={orgLocAr} onChange={(e) => setOrgLocAr(e.target.value)} />
+                    <Label htmlFor="login-field-6">{lang === 'ar' ? 'الموقع' : 'Location'}</Label>
+                    <Input id="login-field-6" value={orgLocAr} onChange={(e) => setOrgLocAr(e.target.value)} />
                   </div>
                   <div className="space-y-2">
-                    <Label>{lang === 'ar' ? 'الرقم الموحد للمنشأة' : 'Unified Facility Number'}</Label>
-                    <Input value={orgUnifiedNumber} onChange={(e) => setOrgUnifiedNumber(e.target.value)} dir="ltr" />
+                    <Label htmlFor="login-field-7">{lang === 'ar' ? 'الرقم الموحد للمنشأة' : 'Unified Facility Number'}</Label>
+                    <Input id="login-field-7" value={orgUnifiedNumber} onChange={(e) => setOrgUnifiedNumber(e.target.value)} dir="ltr" />
                   </div>
                   <div className="grid grid-cols-1 gap-3">
                     <div className="space-y-2">
-                      <Label>{lang === 'ar' ? 'السجل التجاري (PDF/صورة)' : 'Commercial Registry (PDF/image)'}</Label>
-                      <Input type="file" accept=".pdf,image/*" onChange={(e) => setCrFile(e.target.files?.[0] ?? null)} />
+                      <Label htmlFor="login-field-8">{lang === 'ar' ? 'السجل التجاري (PDF/صورة)' : 'Commercial Registry (PDF/image)'}</Label>
+                      <Input id="login-field-8" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" onChange={(e) => setCrFile(e.target.files?.[0] ?? null)} />
                     </div>
                     <div className="space-y-2">
-                      <Label>{lang === 'ar' ? 'ترخيص وزارة الصحة (PDF/صورة)' : 'Health Ministry License (PDF/image)'}</Label>
-                      <Input type="file" accept=".pdf,image/*" onChange={(e) => setLicenseFile(e.target.files?.[0] ?? null)} />
+                      <Label htmlFor="login-field-9">{lang === 'ar' ? 'ترخيص وزارة الصحة (PDF/صورة)' : 'Health Ministry License (PDF/image)'}</Label>
+                      <Input id="login-field-9" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" onChange={(e) => setLicenseFile(e.target.files?.[0] ?? null)} />
                     </div>
                   </div>
 
@@ -224,23 +205,25 @@ const LoginPage = () => {
                     {lang === 'ar' ? '۲. بيانات مدير المنشأة' : '2. Facility Admin Account'}
                   </div>
                   <div className="space-y-2">
-                    <Label>{lang === 'ar' ? 'الاسم الكامل' : 'Full Name'}</Label>
-                    <Input value={adminName} onChange={(e) => setAdminName(e.target.value)} required />
+                    <Label htmlFor="login-field-10">{lang === 'ar' ? 'الاسم الكامل' : 'Full Name'}</Label>
+                    <Input id="login-field-10" value={adminName} onChange={(e) => setAdminName(e.target.value)} required />
                   </div>
                   <div className="space-y-2">
-                    <Label>{t('email')}</Label>
-                    <Input type="email" value={adminEmail} onChange={(e) => setAdminEmail(e.target.value)} required dir="ltr" />
+                    <Label htmlFor="login-field-11">{t('email')}</Label>
+                    <Input id="login-field-11" type="email" value={adminEmail} onChange={(e) => setAdminEmail(e.target.value)} required dir="ltr" />
                   </div>
                   <div className="space-y-2">
-                    <Label>{t('password')}</Label>
-                    <Input type="password" value={adminPassword} onChange={(e) => setAdminPassword(e.target.value)} required dir="ltr" minLength={6} />
+                    <Label htmlFor="login-field-12">{t('password')}</Label>
+                    <Input id="login-field-12" type="password" value={adminPassword} onChange={(e) => setAdminPassword(e.target.value)} required dir="ltr" minLength={8} maxLength={128} />
                   </div>
                   <p className="text-xs text-muted-foreground">
                     {lang === 'ar'
                       ? 'سيتم تفعيل المنشأة من قبل الإدارة العامة قبل تمكين الدخول.'
                       : 'Your facility will be activated by the super admin before login is enabled.'}
                   </p>
-                  <Button type="submit" className="w-full" disabled={loading}>
+                  <p className="text-xs text-muted-foreground">{lang === 'ar' ? 'المرفقات اختيارية وخاصة؛ الحد 5 ميجابايت لكل ملف PDF أو JPG أو PNG أو WebP.' : 'Attachments are optional and private; up to 5 MB each, PDF, JPG, PNG or WebP.'}</p>
+                  {registrationError && <p role="alert" className="text-sm text-destructive">{registrationError}</p>}
+                  <Button type="submit" className="w-full" disabled={loading || registration.isPending}>
                     {loading ? t('loading') : (lang === 'ar' ? 'إرسال طلب التسجيل' : 'Submit Registration')}
                   </Button>
                 </form>

@@ -282,7 +282,9 @@ export type Database = {
       organizations: {
         Row: {
           capacity: number | null
+          commercial_registry_url: string | null
           created_at: string | null
+          health_license_url: string | null
           id: string
           is_active: boolean | null
           latitude: number | null
@@ -294,12 +296,15 @@ export type Database = {
           phone: string | null
           status: Database["public"]["Enums"]["org_status"]
           type: Database["public"]["Enums"]["organization_type"]
+          unified_number: string | null
           updated_at: string | null
         }
         ComputedFields: never
         Insert: {
           capacity?: number | null
+          commercial_registry_url?: string | null
           created_at?: string | null
+          health_license_url?: string | null
           id?: string
           is_active?: boolean | null
           latitude?: number | null
@@ -311,11 +316,14 @@ export type Database = {
           phone?: string | null
           status?: Database["public"]["Enums"]["org_status"]
           type: Database["public"]["Enums"]["organization_type"]
+          unified_number?: string | null
           updated_at?: string | null
         }
         Update: {
           capacity?: number | null
+          commercial_registry_url?: string | null
           created_at?: string | null
+          health_license_url?: string | null
           id?: string
           is_active?: boolean | null
           latitude?: number | null
@@ -327,6 +335,7 @@ export type Database = {
           phone?: string | null
           status?: Database["public"]["Enums"]["org_status"]
           type?: Database["public"]["Enums"]["organization_type"]
+          unified_number?: string | null
           updated_at?: string | null
         }
         Relationships: []
